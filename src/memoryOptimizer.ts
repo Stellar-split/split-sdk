@@ -11,17 +11,27 @@ export interface MemoryReport {
   poolActiveObjects: number;
 }
 
+export interface ObjectPoolOptions {
+  /** Maximum number of idle objects retained for reuse. Excess releases are dropped. */
+  maxSize?: number;
+}
+
 export class ObjectPool<T> {
   private pool: T[] = [];
   private totalAllocated = 0;
   private totalReused = 0;
+  private totalDropped = 0;
+  private readonly maxSize: number;
 
   constructor(
     private readonly factory: () => T,
     private readonly resetFn?: (item: T) => void,
-    initialSize: number = 0
+    initialSize: number = 0,
+    options: ObjectPoolOptions = {}
   ) {
-    for (let i = 0; i < initialSize; i++) {
+    this.maxSize = options.maxSize ?? 1024;
+    const seed = Math.min(initialSize, this.maxSize);
+    for (let i = 0; i < seed; i++) {
       this.pool.push(this.factory());
       this.totalAllocated++;
     }
@@ -40,14 +50,26 @@ export class ObjectPool<T> {
     if (this.resetFn) {
       this.resetFn(item);
     }
+    if (this.pool.length >= this.maxSize) {
+      // Drop the reference so the object can be collected instead of
+      // growing the pool without bound.
+      this.totalDropped++;
+      return;
+    }
     this.pool.push(item);
   }
 
-  public getStats(): { available: number; totalAllocated: number; totalReused: number } {
+  public getStats(): {
+    available: number;
+    totalAllocated: number;
+    totalReused: number;
+    totalDropped: number;
+  } {
     return {
       available: this.pool.length,
       totalAllocated: this.totalAllocated,
       totalReused: this.totalReused,
+      totalDropped: this.totalDropped,
     };
   }
 
@@ -62,12 +84,24 @@ export class MemoryOptimizer {
   public static getOrCreatePool<T>(
     key: string,
     factory: () => T,
-    resetFn?: (item: T) => void
+    resetFn?: (item: T) => void,
+    options?: ObjectPoolOptions
   ): ObjectPool<T> {
     if (!this.pools.has(key)) {
-      this.pools.set(key, new ObjectPool<T>(factory, resetFn) as ObjectPool<unknown>);
+      this.pools.set(
+        key,
+        new ObjectPool<T>(factory, resetFn, 0, options) as ObjectPool<unknown>
+      );
     }
     return this.pools.get(key) as ObjectPool<T>;
+  }
+
+  /** Release every pooled object so idle references can be garbage collected. */
+  public static clearPools(): void {
+    for (const pool of this.pools.values()) {
+      pool.clear();
+    }
+    this.pools.clear();
   }
 
   public static report(): MemoryReport {

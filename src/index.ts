@@ -1322,7 +1322,7 @@ export type { DebounceConfig } from "./requestDebouncer.js";
 
 // Memory Optimization (#1138)
 export { ObjectPool, MemoryOptimizer } from "./memoryOptimizer.js";
-export type { MemoryReport } from "./memoryOptimizer.js";
+export type { MemoryReport, ObjectPoolOptions } from "./memoryOptimizer.js";
 
 // Streaming Datasets (#1139)
 export { StreamingDatasetIterator } from "./streamingDataset.js";
