@@ -9,6 +9,28 @@
 export type HealthStatus = 'healthy' | 'degraded' | 'unhealthy';
 
 export { StellarSplitClient } from "./client.js";
+export {
+  compress,
+  decompress,
+  compressPayload,
+  decompressPayload,
+  compressMetadata,
+  decompressMetadata,
+  detectCompressionSupport,
+  isCompressedPayload,
+  transparentDecompress,
+  createCompressionRequestInterceptor,
+  createCompressionResponseInterceptor,
+} from "./compression.js";
+export type {
+  CompressionAlgorithm,
+  CompressionLevel,
+  CompressionOptions,
+  CompressionConfig,
+  CompressionMetrics,
+  CompressedPayload,
+  CompressedData,
+} from "./compression.js";
 export * from "./client/modules/index.js";
 export { FinalityChecker } from "./finalityChecker.js";
 export { buildPaymentMemo, parsePaymentMemo } from "./memoBuilder.js";
