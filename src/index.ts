@@ -556,6 +556,16 @@ export {
   defaultCircuitBreakerMonitor,
 } from "./circuitBreakerMonitor.js";
 
+// Operation monitoring (issue #1488)
+export { OperationMonitor, defaultOperationMonitor } from "./operationMonitoring.js";
+export type {
+  OperationStatus,
+  OperationMetric,
+  OperationAlert,
+  OperationMonitoringOptions,
+  OperationDashboard,
+} from "./operationMonitoring.js";
+
 // Circuit breaker + retry resilience layer (Issue #419)
 export { CircuitBreaker } from "./circuitBreaker.js";
 export type {
