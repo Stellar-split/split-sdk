@@ -544,6 +544,8 @@ export type { FinalityServerLike } from "./finalityChecker.js";
 export { ApprovalWorkflowSequencer, ApprovalSession } from "./approvalWorkflowSequencer.js";
 export type { ApprovalWorkflowOptions, NotificationAdapter, SignatureApplier } from "./approvalWorkflowSequencer.js";
 export { OperationChunker, MAX_OPERATIONS_PER_TRANSACTION } from "./operationChunker.js";
+export { OperationCache, OPERATION_CACHE_NAMESPACE } from "./operationCache.js";
+export type { OperationCacheOptions, OperationCacheKeyParams } from "./operationCache.js";
 export { StreamHealthProbe } from "./streamHealthProbe.js";
 export type { MonitoredStream, StreamHealthProbeOptions } from "./streamHealthProbe.js";
 export {
