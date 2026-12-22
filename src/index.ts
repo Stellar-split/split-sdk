@@ -1360,6 +1360,18 @@ export type {
   PaymentFlowResult,
 } from "./paymentFlowRetry.js";
 
+export { SdkEventEmitter } from "./sdkEventSystem.js";
+export type { EventListener, SdkEventMap } from "./sdkEventSystem.js";
+
+export { Validator, required, inRange, matchesPattern } from "./sdkValidation.js";
+export type { ValidationRule, ValidationResult } from "./sdkValidation.js";
+
+export { SdkSerializer } from "./sdkSerialization.js";
+export type { CustomTypeCodec } from "./sdkSerialization.js";
+
+export { brand, or, arrayOf, isString, isNumber, isBoolean, assertType } from "./sdkTypeSafety.js";
+export type { TypeGuard, Branded, GuardedType } from "./sdkTypeSafety.js";
+
 // Lazy-loaded modules (#1175) — deferred until actually needed to keep the
 // base bundle small.
 export async function getProofModule() {
