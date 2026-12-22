@@ -470,6 +470,9 @@ export type {
   SpeedscopeFrame,
   SpeedscopeEvent,
   ProfilerSessionOptions,
+  MethodProfileMetrics,
+  ProfilingMetrics,
+  ProfilingReport,
 } from "./profiler.js";
 export { MemoryProfiler, memoryProfiler, ProfilerNotInitializedError } from "./memoryProfiler.js";
 export type { MemorySnapshot } from "./memoryProfiler.js";

@@ -59,6 +59,47 @@ export interface ProfileReport {
   sessions: ProfileSession[];
 }
 
+/** Aggregated metrics for a single profiled SDK method. */
+export interface MethodProfileMetrics {
+  calls: number;
+  errors: number;
+  errorRate: number;
+  totalDurationMs: number;
+  avgDurationMs: number;
+  minDurationMs: number;
+  maxDurationMs: number;
+  p50DurationMs: number;
+  p95DurationMs: number;
+  p99DurationMs: number;
+}
+
+/** Aggregated metrics across all recorded sessions. */
+export interface ProfilingMetrics {
+  totalCalls: number;
+  totalErrors: number;
+  errorRate: number;
+  totalDurationMs: number;
+  avgDurationMs: number;
+  sessions: number;
+  byMethod: Record<string, MethodProfileMetrics>;
+}
+
+/** Structured profiling report with metrics and a rendered dashboard. */
+export interface ProfilingReport {
+  name: string;
+  generatedAt: number;
+  metrics: ProfilingMetrics;
+  dashboard: string;
+  sessions: ProfileSession[];
+}
+
+/** Nearest-rank percentile over an ascending-sorted array. */
+function percentile(sorted: number[], p: number): number {
+  if (sorted.length === 0) return 0;
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
+  return sorted[idx]!;
+}
+
 // ---------------------------------------------------------------------------
 // Speedscope v0.6 type definitions
 // ---------------------------------------------------------------------------
@@ -342,6 +383,110 @@ export class ProfilerSession {
   /** Return the legacy ProfileReport (all recorded sessions). */
   getReport(): ProfileReport {
     return { sessions: [...this.sessions] };
+  }
+
+  /** Return the raw entries recorded across every session. */
+  getEntries(): ProfileEntry[] {
+    return this.sessions.flatMap((session) => session.entries);
+  }
+
+  /** Aggregate per-method metrics across every recorded session. */
+  getMetrics(): ProfilingMetrics {
+    const byMethod: Record<string, MethodProfileMetrics> = {};
+    const grouped = new Map<string, ProfileEntry[]>();
+
+    for (const entry of this.getEntries()) {
+      const list = grouped.get(entry.method);
+      if (list) list.push(entry);
+      else grouped.set(entry.method, [entry]);
+    }
+
+    for (const [method, entries] of grouped.entries()) {
+      const durations = entries.map((e) => e.durationMs).sort((a, b) => a - b);
+      const errors = entries.filter((e) => !e.success).length;
+      const total = durations.reduce((sum, d) => sum + d, 0);
+      byMethod[method] = {
+        calls: entries.length,
+        errors,
+        errorRate: entries.length === 0 ? 0 : errors / entries.length,
+        totalDurationMs: total,
+        avgDurationMs: entries.length === 0 ? 0 : total / entries.length,
+        minDurationMs: durations.length === 0 ? 0 : durations[0]!,
+        maxDurationMs: durations.length === 0 ? 0 : durations[durations.length - 1]!,
+        p50DurationMs: percentile(durations, 50),
+        p95DurationMs: percentile(durations, 95),
+        p99DurationMs: percentile(durations, 99),
+      };
+    }
+
+    const all = this.getEntries();
+    const totalCalls = all.length;
+    const totalErrors = all.filter((e) => !e.success).length;
+    const totalDurationMs = all.reduce((sum, e) => sum + e.durationMs, 0);
+
+    return {
+      totalCalls,
+      totalErrors,
+      errorRate: totalCalls === 0 ? 0 : totalErrors / totalCalls,
+      totalDurationMs,
+      avgDurationMs: totalCalls === 0 ? 0 : totalDurationMs / totalCalls,
+      sessions: this.sessions.length,
+      byMethod,
+    };
+  }
+
+  /** Render a plain-text dashboard summarising the recorded metrics. */
+  getDashboard(): string {
+    const metrics = this.getMetrics();
+    const lines: string[] = [];
+    lines.push(`StellarSplit SDK Performance Dashboard — ${this.sessionName}`);
+    lines.push(
+      `Sessions: ${metrics.sessions} | Calls: ${metrics.totalCalls} | Errors: ${metrics.totalErrors} ` +
+        `(${(metrics.errorRate * 100).toFixed(1)}%) | Avg: ${metrics.avgDurationMs.toFixed(2)}ms`,
+    );
+    lines.push("");
+    lines.push(
+      "Method".padEnd(32) +
+        "Calls".padStart(7) +
+        "Errors".padStart(8) +
+        "Avg(ms)".padStart(10) +
+        "P50(ms)".padStart(10) +
+        "P95(ms)".padStart(10) +
+        "Max(ms)".padStart(10),
+    );
+    lines.push("-".repeat(87));
+
+    const rows = Object.entries(metrics.byMethod).sort(
+      (a, b) => b[1].totalDurationMs - a[1].totalDurationMs,
+    );
+    for (const [method, m] of rows) {
+      lines.push(
+        method.slice(0, 31).padEnd(32) +
+          String(m.calls).padStart(7) +
+          String(m.errors).padStart(8) +
+          m.avgDurationMs.toFixed(2).padStart(10) +
+          m.p50DurationMs.toFixed(2).padStart(10) +
+          m.p95DurationMs.toFixed(2).padStart(10) +
+          m.maxDurationMs.toFixed(2).padStart(10),
+      );
+    }
+
+    if (rows.length === 0) {
+      lines.push("(no calls recorded)");
+    }
+
+    return lines.join("\n");
+  }
+
+  /** Build a structured profiling report including metrics and dashboard text. */
+  buildReport(): ProfilingReport {
+    return {
+      name: this.sessionName,
+      generatedAt: Date.now(),
+      metrics: this.getMetrics(),
+      dashboard: this.getDashboard(),
+      sessions: [...this.sessions],
+    };
   }
 
   // -------------------------------------------------------------------------
