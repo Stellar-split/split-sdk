@@ -82,3 +82,32 @@ export class DIContainer {
     this.registrations.clear();
   }
 }
+
+/** Token-keyed DI container with registration, resolution and lifecycle management. */
+export class DependencyInjectionContainer extends DIContainer {
+  /** Register a class constructor as a factory for the given token. */
+  registerClass<T>(
+    token: string,
+    ctor: new (...args: never[]) => T,
+    opts: { lifecycle?: Lifecycle; dispose?: (instance: T) => void } = {}
+  ): this {
+    return this.register<T>(token, () => new ctor(), opts);
+  }
+
+  /** Register an already-constructed instance as a singleton value. */
+  registerInstance<T>(token: string, instance: T): this {
+    return this.registerValue(token, instance);
+  }
+
+  /** Resolve a token, returning the fallback when no provider is registered. */
+  resolveOrDefault<T>(token: string, fallback: T): T {
+    return this.has(token) ? this.resolve<T>(token) : fallback;
+  }
+
+  /** Tokens registered directly in this container. */
+  getTokens(): string[] {
+    return [...this.registrations.keys()];
+  }
+}
+
+export { DIContainer as Container };
