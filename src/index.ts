@@ -1360,6 +1360,17 @@ export type {
   PaymentFlowResult,
 } from "./paymentFlowRetry.js";
 
+export { TokenAnalyticsDashboard } from "./tokenAnalytics.js";
+export type { TokenMetricSample, TokenMetricSummary, ChartPoint, TokenAnalyticsOptions } from "./tokenAnalytics.js";
+
+export { SdkPluginManager } from "./sdkPlugins.js";
+export type { SdkPlugin, PluginHookName, PluginHookHandler } from "./sdkPlugins.js";
+
+export { Tag, MethodTag, Logged, getClassTags, getMethodTags } from "./sdkDecorators.js";
+
+export { InterceptorChain } from "./sdkInterceptors.js";
+export type { RequestInterceptor, ResponseInterceptor, ErrorInterceptor } from "./sdkInterceptors.js";
+
 // Lazy-loaded modules (#1175) — deferred until actually needed to keep the
 // base bundle small.
 export async function getProofModule() {
