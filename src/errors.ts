@@ -765,6 +765,20 @@ export class OraclePriceError extends StellarSplitError {
   }
 }
 
+/** Thrown when a token mint request fails validation or authorization. */
+export class TokenMintError extends StellarSplitError {
+  constructor(
+    message: string,
+    code: string = "TOKEN_MINT_ERROR",
+    context?: Record<string, unknown>,
+    raw?: string
+  ) {
+    super(message, code, context, raw);
+    this.name = "TokenMintError";
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
+
 /** Thrown when Sep41 adapter unexpected return type. */
 export class Sep41AdapterError extends StellarSplitError {
   constructor(message: string) {
@@ -1369,6 +1383,10 @@ export function isOraclePriceError(err: unknown): err is OraclePriceError {
 
 export function isSep41AdapterError(err: unknown): err is Sep41AdapterError {
   return err instanceof Sep41AdapterError;
+}
+
+export function isTokenMintError(err: unknown): err is TokenMintError {
+  return err instanceof TokenMintError;
 }
 
 export function isTrancheProgressError(err: unknown): err is TrancheProgressError {
