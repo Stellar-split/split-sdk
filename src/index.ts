@@ -1373,9 +1373,22 @@ export type { RequestInterceptor, ResponseInterceptor, ErrorInterceptor } from "
 
 // Lazy-loaded modules (#1175) — deferred until actually needed to keep the
 // base bundle small.
+const lazyModuleCache = new Map<string, Promise<unknown>>();
+
+function loadLazyModule<T>(key: string, loader: () => Promise<T>): Promise<T> {
+  const cached = lazyModuleCache.get(key);
+  if (cached) return cached as Promise<T>;
+  const promise = loader().catch((err) => {
+    lazyModuleCache.delete(key);
+    throw err;
+  });
+  lazyModuleCache.set(key, promise);
+  return promise;
+}
+
 export async function getProofModule() {
-  return import("./proof.js");
+  return loadLazyModule("proof", () => import("./proof.js"));
 }
 export async function getExportModule() {
-  return import("./export.js");
+  return loadLazyModule("export", () => import("./export.js"));
 }
