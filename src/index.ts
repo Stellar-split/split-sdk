@@ -1333,6 +1333,22 @@ export type {
   MetricsCollectorOptions,
 } from "./metricsCollection.js";
 
+// SDK Monitoring and Metrics (#1453)
+export {
+  MonitoringDashboard,
+  MetricsAlertManager,
+  MetricsHistory,
+} from "./monitoringMetrics.js";
+export type {
+  DashboardPanel,
+  DashboardSnapshot,
+  AlertComparator,
+  AlertRule,
+  AlertNotification,
+  AlertSink,
+  MetricsHistoryPoint,
+} from "./monitoringMetrics.js";
+
 // Stellar Asset Validation (#1375)
 export {
   validateStellarAsset,
