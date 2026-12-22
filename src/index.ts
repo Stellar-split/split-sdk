@@ -50,6 +50,15 @@ export type {
   TelemetryCallEndParams,
 } from "./telemetryHooks.js";
 
+export { SdkMiddlewareChain } from "./sdkMiddleware.js";
+export type {
+  SdkContext,
+  SdkNext,
+  SdkMiddleware,
+  SdkMiddlewarePlugin,
+  SdkMiddlewareStats,
+} from "./sdkMiddleware.js";
+
 export { PluginRegistry, LoggingPlugin, MetricsPlugin } from "./plugin.js";
 export type { SdkPlugin, SdkMethodName, PluginArgs, PluginResult, StellarSplitClientContext } from "./plugin.js";
 
