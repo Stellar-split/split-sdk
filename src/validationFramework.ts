@@ -21,7 +21,8 @@ export function rule<T>(name: string, check: (value: T) => boolean | string): Va
 }
 
 export const validators = {
-  required: <T>() => rule<T>("required", (v) => v !== undefined && v !== null && v !== "" || "value is required"),
+  required: <T>() =>
+    rule<T>("required", (v) => (v !== undefined && v !== null && v !== "") || "value is required"),
   minLength: (n: number) => rule<string>("minLength", (v) => v.length >= n || `must be at least ${n} characters`),
   maxLength: (n: number) => rule<string>("maxLength", (v) => v.length <= n || `must be at most ${n} characters`),
   pattern: (re: RegExp) => rule<string>("pattern", (v) => re.test(v) || `must match ${re}`),
