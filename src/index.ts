@@ -646,6 +646,14 @@ export { watchExpiry } from "./watcher.js";
 
 export { DeadlineEngine } from "./deadlineEngine.js";
 
+// Deadline helpers (bigint Unix seconds) — used by the example applications.
+export {
+  deadlineFromDays,
+  isDeadlineValid,
+  timeUntilDeadline,
+} from "./deadline.js";
+export type { DeadlineRemaining } from "./deadline.js";
+
 export { LedgerCloseEstimator } from "./ledgerCloseEstimator.js";
 export type {
   LedgerCloseEstimatorOptions,
