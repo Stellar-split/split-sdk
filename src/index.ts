@@ -1360,17 +1360,16 @@ export type {
   PaymentFlowResult,
 } from "./paymentFlowRetry.js";
 
-export { SdkDocumentationGenerator } from "./sdkDocumentation.js";
-export type { DocEntry } from "./sdkDocumentation.js";
+export { TokenAnalyticsDashboard } from "./tokenAnalytics.js";
+export type { TokenMetricSample, TokenMetricSummary, ChartPoint, TokenAnalyticsOptions } from "./tokenAnalytics.js";
 
-export { SdkCli } from "./sdkCliTools.js";
-export type { CliCommand, CliCommandContext, CliCommandHandler } from "./sdkCliTools.js";
+export { SdkPluginManager } from "./sdkPlugins.js";
+export type { SdkPlugin, PluginHookName, PluginHookHandler } from "./sdkPlugins.js";
 
-export { SdkExampleRegistry } from "./sdkExamples.js";
-export type { SdkExample } from "./sdkExamples.js";
+export { Tag, MethodTag, Logged, getClassTags, getMethodTags } from "./sdkDecorators.js";
 
-export { SdkRateLimiter, RateLimitExceededError } from "./sdkRateLimiting.js";
-export type { RateLimiterOptions } from "./sdkRateLimiting.js";
+export { InterceptorChain } from "./sdkInterceptors.js";
+export type { RequestInterceptor, ResponseInterceptor, ErrorInterceptor } from "./sdkInterceptors.js";
 
 // Lazy-loaded modules (#1175) — deferred until actually needed to keep the
 // base bundle small.
