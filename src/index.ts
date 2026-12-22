@@ -1360,6 +1360,18 @@ export type {
   PaymentFlowResult,
 } from "./paymentFlowRetry.js";
 
+export { SdkDocumentationGenerator } from "./sdkDocumentation.js";
+export type { DocEntry } from "./sdkDocumentation.js";
+
+export { SdkCli } from "./sdkCliTools.js";
+export type { CliCommand, CliCommandContext, CliCommandHandler } from "./sdkCliTools.js";
+
+export { SdkExampleRegistry } from "./sdkExamples.js";
+export type { SdkExample } from "./sdkExamples.js";
+
+export { SdkRateLimiter, RateLimitExceededError } from "./sdkRateLimiting.js";
+export type { RateLimiterOptions } from "./sdkRateLimiting.js";
+
 // Lazy-loaded modules (#1175) — deferred until actually needed to keep the
 // base bundle small.
 export async function getProofModule() {
