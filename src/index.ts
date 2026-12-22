@@ -1360,6 +1360,18 @@ export type {
   PaymentFlowResult,
 } from "./paymentFlowRetry.js";
 
+export { TokenStaking } from "./tokenStaking.js";
+export type { StakingOptions } from "./tokenStaking.js";
+
+export { TokenGovernance } from "./tokenGovernance.js";
+export type { Proposal, ProposalStatus, GovernanceOptions } from "./tokenGovernance.js";
+
+export { TokenMetadataStore } from "./tokenMetadata.js";
+export type { TokenMetadataFields } from "./tokenMetadata.js";
+
+export { TransferHookRegistry } from "./transferHooks.js";
+export type { TransferContext, TransferHook } from "./transferHooks.js";
+
 // Lazy-loaded modules (#1175) — deferred until actually needed to keep the
 // base bundle small.
 export async function getProofModule() {
