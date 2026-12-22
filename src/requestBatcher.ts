@@ -67,6 +67,15 @@ export class BatchedRpcClient {
         return;
       }
 
+      // A zero window means "dispatch on the next microtask" so that calls
+      // issued in the same synchronous turn are still grouped together.
+      if (this._windowMs <= 0) {
+        if (!this._timer) {
+          this._timer = setTimeout(() => this._flush(), 0);
+        }
+        return;
+      }
+
       if (!this._timer) {
         this._timer = setTimeout(() => this._flush(), this._windowMs);
       }
