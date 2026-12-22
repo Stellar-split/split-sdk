@@ -683,6 +683,8 @@ export { OfferTracker } from "./offerTracker.js";
 export type { OfferTrackerConfig, OfferTrackerEventMap } from "./offerTracker.js";
 
 export { SimpleCache, Cache } from "./cache.js";
+export { CachingLayer, createCachingLayer } from "./cachingLayer.js";
+export type { CachingLayerOptions, CachingLayerStats } from "./cachingLayer.js";
 export { Recorder, createRecorder } from "./recorder.js";
 export type { SessionRecording, RecordingEntry, ReplayResult } from "./recorder.js";
 
