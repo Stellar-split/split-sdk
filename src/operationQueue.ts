@@ -104,6 +104,7 @@ export class OperationQueue {
 
   private async _drain(): Promise<void> {
     // Sort descending by priority so HIGH (10) ops execute before NORMAL (5) and LOW (1).
+    // Array.prototype.sort is stable, so equal-priority ops keep FIFO insertion order.
     this._queue.sort((a, b) => b.priority - a.priority);
 
     while (this._queue.length > 0) {
@@ -115,6 +116,24 @@ export class OperationQueue {
       } catch (err) {
         op.reject(err);
       }
+    }
+  }
+
+  /** Number of operations currently buffered (alias for {@link queueSize}). */
+  get size(): number {
+    return this._queue.length;
+  }
+
+  /** Whether the queue currently considers itself online. */
+  get isOnline(): boolean {
+    return this._online;
+  }
+
+  /** Remove all buffered operations, rejecting each with the given reason. */
+  clear(reason: unknown = new Error("Operation queue cleared")): void {
+    const pending = this._queue.splice(0, this._queue.length);
+    for (const op of pending) {
+      op.reject(reason);
     }
   }
 }
