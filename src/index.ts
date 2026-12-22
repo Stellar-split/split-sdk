@@ -623,6 +623,19 @@ export type { FeeForAmountOpts } from "./feeEstimator.js";
 // AMM Calculator
 export { estimateSwapOutput, calculatePoolShare } from "./ammCalculator.js";
 
+// Token swapping (issue #1506)
+export {
+  TokenSwapper,
+  discoverSwapPrice,
+  SlippageExceededError,
+} from "./tokenSwap.js";
+export type {
+  TokenSwapQuote,
+  TokenSwapperConfig,
+  ExecuteSwapParams,
+  TokenSwapResult,
+} from "./tokenSwap.js";
+
 // Recipient Deduplicator
 export { deduplicateRecipients } from "./validators/recipientDeduplicator.js";
 export type { DedupMode } from "./validators/recipientDeduplicator.js";
