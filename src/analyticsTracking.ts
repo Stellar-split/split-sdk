@@ -799,6 +799,139 @@ export class AnalyticsTracker {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Account Analytics (issue #1500)
+// ---------------------------------------------------------------------------
+
+export interface AccountAnalyticsSnapshot {
+  generatedAt: number;
+  totalEvents: number;
+  eventsByCategory: Record<string, number>;
+  metrics: Record<string, number>;
+  totalMethodCalls: number;
+  totalErrors: number;
+  overallErrorRate: number;
+  methods: Record<string, MethodMetric>;
+}
+
+export interface AccountAnalyticsForecast {
+  metric: string;
+  current: number;
+  projected: number;
+  trend: "up" | "down" | "flat";
+  samples: number;
+}
+
+/**
+ * Account-scoped analytics facade over {@link AnalyticsTracker}. Adds
+ * dashboard snapshots, plain-text reporting, and simple linear forecasting
+ * for account metrics. Strictly opt-in via the underlying tracker.
+ */
+export class AccountAnalytics {
+  private readonly tracker: AnalyticsTracker;
+  private readonly history = new Map<string, number[]>();
+
+  constructor(options?: AnalyticsTrackerOptions) {
+    this.tracker = new AnalyticsTracker(options);
+  }
+
+  getTracker(): AnalyticsTracker {
+    return this.tracker;
+  }
+
+  isActive(): boolean {
+    return this.tracker.isActive();
+  }
+
+  trackAccountEvent(name: string, properties?: Record<string, unknown>): void {
+    this.tracker.trackEvent({ name, category: "account", properties });
+  }
+
+  recordAccountMetric(name: string, value: number): void {
+    if (!this.tracker.isActive()) return;
+    this.tracker.recordMetric(name, value);
+    const series = this.history.get(name) ?? [];
+    series.push(value);
+    if (series.length > 100) series.shift();
+    this.history.set(name, series);
+  }
+
+  recordAccountMethod(method: string, durationMs: number, success = true): void {
+    this.tracker.recordMethod(method, durationMs, success);
+  }
+
+  /** Dashboard snapshot of the current account analytics state. */
+  getDashboard(): AccountAnalyticsSnapshot {
+    const report = this.tracker.getReport();
+    return {
+      generatedAt: report.generatedAt,
+      totalEvents: report.totalEvents,
+      eventsByCategory: report.eventsByCategory,
+      metrics: report.metrics,
+      totalMethodCalls: report.totalMethodCalls,
+      totalErrors: report.totalErrors,
+      overallErrorRate: report.overallErrorRate,
+      methods: report.methods,
+    };
+  }
+
+  /** Human-readable report of the current account analytics state. */
+  generateTextReport(): string {
+    const snap = this.getDashboard();
+    const lines: string[] = [
+      `Account analytics report (${new Date(snap.generatedAt).toISOString()})`,
+      `Events: ${snap.totalEvents}`,
+      `Method calls: ${snap.totalMethodCalls} (errors: ${snap.totalErrors}, rate: ${(snap.overallErrorRate * 100).toFixed(1)}%)`,
+    ];
+    const categories = Object.entries(snap.eventsByCategory);
+    if (categories.length > 0) {
+      lines.push("Events by category:");
+      for (const [category, count] of categories) {
+        lines.push(`  - ${category}: ${count}`);
+      }
+    }
+    const metrics = Object.entries(snap.metrics);
+    if (metrics.length > 0) {
+      lines.push("Metrics:");
+      for (const [name, value] of metrics) {
+        lines.push(`  - ${name}: ${value}`);
+      }
+    }
+    return lines.join("\n");
+  }
+
+  /** Linear-trend forecast for a recorded metric series. */
+  forecastMetric(metric: string, steps = 1): AccountAnalyticsForecast {
+    const series = this.history.get(metric) ?? [];
+    const current = series.length === 0 ? 0 : series[series.length - 1]!;
+    if (series.length < 2) {
+      return { metric, current, projected: current, trend: "flat", samples: series.length };
+    }
+    const n = series.length;
+    const meanX = (n - 1) / 2;
+    const meanY = series.reduce((sum, v) => sum + v, 0) / n;
+    let num = 0;
+    let den = 0;
+    for (let i = 0; i < n; i += 1) {
+      num += (i - meanX) * (series[i]! - meanY);
+      den += (i - meanX) ** 2;
+    }
+    const slope = den === 0 ? 0 : num / den;
+    const projected = current + slope * steps;
+    const trend: AccountAnalyticsForecast["trend"] =
+      slope > 0 ? "up" : slope < 0 ? "down" : "flat";
+    return { metric, current, projected, trend, samples: n };
+  }
+
+  async flush(): Promise<AnalyticsReport | null> {
+    return this.tracker.flush();
+  }
+
+  stopAutoFlush(): void {
+    this.tracker.stopAutoFlush();
+  }
+}
+
 /**
  * Wraps a client object so every method call is timed and recorded via
  * {@link AnalyticsTracker.trackMethod}. Returns the original client unchanged

@@ -366,6 +366,11 @@ export {
   AnalyticsCollector,
   PrivacyController,
   wrapClientWithAnalytics,
+  AccountAnalytics,
+} from "./analyticsTracking.js";
+export type {
+  AccountAnalyticsSnapshot,
+  AccountAnalyticsForecast,
 } from "./analyticsTracking.js";
 
 // Invoice metadata JSON Schema validator (issue #533)
