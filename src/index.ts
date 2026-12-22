@@ -11,6 +11,14 @@ export type HealthStatus = 'healthy' | 'degraded' | 'unhealthy';
 export { StellarSplitClient } from "./client.js";
 export * from "./client/modules/index.js";
 export { FinalityChecker } from "./finalityChecker.js";
+export { AccountAuditTrail } from "./audit/AccountAuditTrail.js";
+export type {
+  AccountAuditAction,
+  AccountAuditEvent,
+  AccountAuditEntry,
+  AccountAuditReport,
+  AccountAuditListener,
+} from "./audit/AccountAuditTrail.js";
 export { buildPaymentMemo, parsePaymentMemo } from "./memoBuilder.js";
 export {
   parseAmount,
