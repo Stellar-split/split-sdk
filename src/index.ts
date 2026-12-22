@@ -853,6 +853,8 @@ export {
   getRecoveryStrategy,
   getRecoveryPlan,
   executeWithRecovery,
+  runWithRecovery,
+  isTransientError,
 } from "./errorRecovery.js";
 export type {
   RecoveryAction,
