@@ -44,6 +44,28 @@ export interface PoolWithdrawResult {
   receivedB: bigint;
 }
 
+export interface LpToken {
+  poolId: string;
+  code: string;
+  totalSupply: bigint;
+  holders: Map<string, bigint>;
+}
+
+export interface PoolRewardPosition {
+  poolId: string;
+  account: string;
+  shares: bigint;
+  rewardDebt: bigint;
+  claimable: bigint;
+}
+
+export interface PoolRewardConfig {
+  /** Reward units emitted per LP share per millisecond. */
+  rewardRatePerSharePerMs: number;
+  /** Clock override for deterministic tests. Defaults to `Date.now`. */
+  now?: () => number;
+}
+
 export interface LiquidityPoolClientOptions {
   /** Minimum liquidity (in stroops) required to consider a pool valid */
   minLiquidityThreshold?: bigint;
@@ -104,6 +126,9 @@ export function calculatePriceImpactBps(
  */
 export class LiquidityPoolClient {
   private readonly pools = new Map<string, LiquidityPool>();
+  private readonly lpTokens = new Map<string, LpToken>();
+  private readonly rewardPositions = new Map<string, PoolRewardPosition>();
+  private readonly rewardConfigs = new Map<string, Required<PoolRewardConfig>>();
   private readonly options: Required<LiquidityPoolClientOptions>;
 
   constructor(options: LiquidityPoolClientOptions = {}) {
@@ -115,9 +140,171 @@ export class LiquidityPoolClient {
 
   /**
    * Register a pool with the client (e.g. populated from Horizon).
+   * Issues the pool's LP token supply if not already present.
    */
   registerPool(pool: LiquidityPool): void {
     this.pools.set(pool.id, pool);
+    if (!this.lpTokens.has(pool.id)) {
+      this.lpTokens.set(pool.id, {
+        poolId: pool.id,
+        code: `LP-${pool.assetA.code}-${pool.assetB.code}`,
+        totalSupply: pool.totalShares,
+        holders: new Map(),
+      });
+    }
+  }
+
+  /**
+   * Create and register a new liquidity pool, issuing its LP token.
+   */
+  createPool(params: {
+    id: string;
+    fee: number;
+    assetA: { code: string; issuer?: string; amount: bigint };
+    assetB: { code: string; issuer?: string; amount: bigint };
+    lastUpdatedLedger?: number;
+  }): LiquidityPool {
+    if (this.pools.has(params.id)) {
+      throw new Error(`Pool ${params.id} already exists`);
+    }
+    if (params.assetA.amount <= 0n || params.assetB.amount <= 0n) {
+      throw new RangeError('initial pool reserves must be positive');
+    }
+    if (params.fee < 0 || params.fee >= 10000) {
+      throw new RangeError('fee must be in [0, 10000)');
+    }
+    const totalShares = bigintSqrt(params.assetA.amount * params.assetB.amount);
+    const pool: LiquidityPool = {
+      id: params.id,
+      fee: params.fee,
+      assetA: { ...params.assetA },
+      assetB: { ...params.assetB },
+      totalShares,
+      lastUpdatedLedger: params.lastUpdatedLedger ?? 0,
+    };
+    this.registerPool(pool);
+    return pool;
+  }
+
+  /**
+   * Retrieve the LP token issued for a pool.
+   */
+  getLpToken(poolId: string): LpToken | undefined {
+    return this.lpTokens.get(poolId);
+  }
+
+  /**
+   * LP token balance held by an account for a pool.
+   */
+  lpBalance(poolId: string, account: string): bigint {
+    return this.lpTokens.get(poolId)?.holders.get(account) ?? 0n;
+  }
+
+  /**
+   * Deposit assets into a pool, issuing LP tokens to `account`.
+   */
+  deposit(poolId: string, account: string, amountA: bigint, amountB: bigint): PoolDepositResult {
+    const pool = this.pools.get(poolId);
+    if (!pool) throw new Error(`Pool ${poolId} not found`);
+    const result = this.simulateDeposit(poolId, amountA, amountB);
+    pool.assetA.amount += amountA;
+    pool.assetB.amount += amountB;
+    pool.totalShares += result.sharesIssued;
+
+    const token = this.lpTokens.get(poolId);
+    if (token) {
+      token.totalSupply = pool.totalShares;
+      token.holders.set(account, (token.holders.get(account) ?? 0n) + result.sharesIssued);
+    }
+    this.ensureRewardPosition(poolId, account);
+    this.settleRewards(poolId, account);
+    const position = this.rewardPositions.get(this.rewardKey(poolId, account));
+    if (position) position.shares += result.sharesIssued;
+    return result;
+  }
+
+  /**
+   * Withdraw LP shares from a pool, redeeming proportional reserves.
+   */
+  withdraw(poolId: string, account: string, shares: bigint): PoolWithdrawResult {
+    const pool = this.pools.get(poolId);
+    if (!pool) throw new Error(`Pool ${poolId} not found`);
+    const token = this.lpTokens.get(poolId);
+    const held = token?.holders.get(account) ?? 0n;
+    if (token && shares > held) {
+      throw new RangeError('shares exceed account balance');
+    }
+    const result = this.simulateWithdraw(poolId, shares);
+    pool.assetA.amount -= result.receivedA;
+    pool.assetB.amount -= result.receivedB;
+    pool.totalShares -= shares;
+
+    if (token) {
+      token.totalSupply = pool.totalShares;
+      token.holders.set(account, held - shares);
+    }
+    this.settleRewards(poolId, account);
+    const position = this.rewardPositions.get(`${poolId}:${account}`);
+    if (position) position.shares -= shares;
+    return result;
+  }
+
+  /**
+   * Configure reward emission for a pool.
+   */
+  configureRewards(poolId: string, config: PoolRewardConfig): void {
+    if (!this.pools.has(poolId)) throw new Error(`Pool ${poolId} not found`);
+    if (config.rewardRatePerSharePerMs < 0) {
+      throw new RangeError('rewardRatePerSharePerMs must not be negative');
+    }
+    this.rewardConfigs.set(poolId, {
+      rewardRatePerSharePerMs: config.rewardRatePerSharePerMs,
+      now: config.now ?? Date.now,
+    });
+  }
+
+  private rewardKey(poolId: string, account: string): string {
+    return `${poolId}:${account}`;
+  }
+
+  private settleRewards(poolId: string, account: string): void {
+    const config = this.rewardConfigs.get(poolId);
+    const key = this.rewardKey(poolId, account);
+    const position = this.rewardPositions.get(key);
+    if (!config || !position) return;
+    const now = config.now();
+    const elapsed = Math.max(0, now - position.rewardDebt);
+    position.claimable += Number(position.shares) * elapsed * config.rewardRatePerSharePerMs;
+    position.rewardDebt = now;
+  }
+
+  /**
+   * Pending (unclaimed) rewards for an account in a pool.
+   */
+  pendingRewards(poolId: string, account: string): number {
+    const config = this.rewardConfigs.get(poolId);
+    const position = this.rewardPositions.get(this.rewardKey(poolId, account));
+    if (!config || !position) return 0;
+    const elapsed = Math.max(0, config.now() - position.rewardDebt);
+    return position.claimable + Number(position.shares) * elapsed * config.rewardRatePerSharePerMs;
+  }
+
+  /**
+   * Claim accrued rewards for an account in a pool.
+   */
+  claimRewards(poolId: string, account: string): number {
+    const config = this.rewardConfigs.get(poolId);
+    if (!config) throw new Error(`Rewards not configured for pool ${poolId}`);
+    const key = this.rewardKey(poolId, account);
+    let position = this.rewardPositions.get(key);
+    if (!position) {
+      position = { poolId, account, shares: 0n, rewardDebt: config.now(), claimable: 0 };
+      this.rewardPositions.set(key, position);
+    }
+    this.settleRewards(poolId, account);
+    const claimed = position.claimable;
+    position.claimable = 0;
+    return claimed;
   }
 
   /**
