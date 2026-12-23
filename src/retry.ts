@@ -38,9 +38,54 @@ export class RetryBudget {
 export interface WithRetryOptions {
   maxAttempts: number;
   baseDelayMs: number;
+  /** Optional maximum delay cap in milliseconds. */
+  maxDelayMs?: number;
+  /** Optional jitter factor (0..1) applied to the computed delay. */
+  jitter?: number;
   /** Optional predicate overriding the default retryable-error check. */
   retryIf?: (error: unknown) => boolean;
   budget?: RetryBudget;
+  /** Invoked before each retry sleep with the attempt number, error and delay. */
+  onRetry?: (attempt: number, error: unknown, delayMs: number) => void;
+}
+
+/** Per-operation retry tracking record. */
+export interface RetryRecord {
+  /** Total attempts made, including the initial one. */
+  attempts: number;
+  /** Number of retries performed (attempts - 1). */
+  retries: number;
+  /** Total time spent sleeping between retries, in milliseconds. */
+  totalBackoffMs: number;
+  /** Whether the operation ultimately succeeded. */
+  succeeded: boolean;
+  /** Last error observed, if any. */
+  lastError?: unknown;
+}
+
+/** Tracks retry activity across operations. */
+export class RetryTracker {
+  private records = new Map<string, RetryRecord>();
+
+  /** Record the outcome of a single operation. */
+  record(operationId: string, record: RetryRecord): void {
+    this.records.set(operationId, record);
+  }
+
+  /** Retrieve the tracking record for an operation, if any. */
+  get(operationId: string): RetryRecord | undefined {
+    return this.records.get(operationId);
+  }
+
+  /** All tracked records keyed by operation id. */
+  all(): Record<string, RetryRecord> {
+    return Object.fromEntries(this.records);
+  }
+
+  /** Clear all tracked records. */
+  clear(): void {
+    this.records.clear();
+  }
 }
 
 /**
@@ -86,7 +131,12 @@ export async function withRetry<T>(
       if (budget && !budget.hasRemaining()) {
         break;
       }
-      const delayMs = computeBackoffDelay(attempt, { baseDelayMs: opts.baseDelayMs });
+      const delayMs = computeBackoffDelay(attempt, {
+        baseDelayMs: opts.baseDelayMs,
+        maxDelayMs: opts.maxDelayMs,
+        jitter: opts.jitter,
+      });
+      opts.onRetry?.(attempt, error, delayMs);
       const start = Date.now();
       await sleep(delayMs);
       budget?.consume(Date.now() - start);

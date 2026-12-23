@@ -565,6 +565,9 @@ export type { IdempotencyKeyParams } from "./dedup.js";
 
 export { TxQueue } from "./queue.js";
 
+export { OperationQueue, OperationPriority } from "./operationQueue.js";
+export type { OperationPriorityValue } from "./operationQueue.js";
+
 export { replayEvents } from "./events.js";
 export { sdkEvents } from "./events.js";
 export {
