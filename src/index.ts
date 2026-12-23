@@ -33,6 +33,12 @@ export type {
 } from "./compression.js";
 export * from "./client/modules/index.js";
 export { FinalityChecker } from "./finalityChecker.js";
+export {
+  DIContainer,
+  DependencyInjectionContainer,
+  Container,
+} from "./diContainer.js";
+export type { Lifecycle, Factory } from "./diContainer.js";
 export { buildPaymentMemo, parsePaymentMemo } from "./memoBuilder.js";
 export {
   parseAmount,
@@ -65,6 +71,15 @@ export type {
   TelemetryCallStartParams,
   TelemetryCallEndParams,
 } from "./telemetryHooks.js";
+
+export { SdkMiddlewareChain } from "./sdkMiddleware.js";
+export type {
+  SdkContext,
+  SdkNext,
+  SdkMiddleware,
+  SdkMiddlewarePlugin,
+  SdkMiddlewareStats,
+} from "./sdkMiddleware.js";
 
 export { PluginRegistry, LoggingPlugin, MetricsPlugin } from "./plugin.js";
 export type { SdkPlugin, SdkMethodName, PluginArgs, PluginResult, StellarSplitClientContext } from "./plugin.js";
