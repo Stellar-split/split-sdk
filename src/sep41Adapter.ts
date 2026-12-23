@@ -30,6 +30,7 @@ export interface Sep41TokenCapabilities {
   hasTransferFrom: boolean;
   hasApprove: boolean;
   hasAllowance: boolean;
+  hasMint: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -121,12 +122,14 @@ export class Sep41Adapter {
       hasTransferFrom,
       hasApprove,
       hasAllowance,
+      hasMint,
     ] = await Promise.all([
       this._probeMethod("balance"),
       this._probeMethod("transfer"),
       this._probeMethod("transfer_from"),
       this._probeMethod("approve"),
       this._probeMethod("allowance"),
+      this._probeMethod("mint"),
     ]);
 
     this._capabilities = {
@@ -135,6 +138,7 @@ export class Sep41Adapter {
       hasTransferFrom,
       hasApprove,
       hasAllowance,
+      hasMint,
     };
 
     return this._capabilities;
@@ -285,6 +289,27 @@ export class Sep41Adapter {
       return BigInt(result);
     }
     return 0n;
+  }
+
+  /**
+   * Build a `mint` operation crediting `amount` to `to`.
+   *
+   * Returns `null` if the underlying contract does not implement `mint`.
+   * A warning is logged in that case.
+   */
+  async mint(to: string, amount: bigint): Promise<xdr.Operation | null> {
+    const caps = await this.getCapabilities();
+    if (!caps.hasMint) {
+      console.warn(
+        "[Sep41Adapter] Token contract does not implement 'mint'; treating as unsupported"
+      );
+      return null;
+    }
+    return this._contract.call(
+      "mint",
+      nativeToScVal(to, { type: "address" }),
+      nativeToScVal(amount, { type: "i128" })
+    );
   }
 }
 
