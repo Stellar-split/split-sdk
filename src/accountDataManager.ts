@@ -121,6 +121,9 @@ export class AccountDataManager {
    */
   async get(accountId: string, key: string): Promise<string | null> {
     const entries = await this.list(accountId);
+    if (!entries || typeof entries !== "object") {
+      return null;
+    }
     return Object.prototype.hasOwnProperty.call(entries, key) ? entries[key]! : null;
   }
 
@@ -141,7 +144,7 @@ export class AccountDataManager {
    */
   async list(accountId: string): Promise<AccountDataMap> {
     const account = await this.server.loadAccount(accountId);
-    const raw = account.data_attr as Record<string, string> | undefined;
+    const raw = account?.data_attr as Record<string, string> | undefined;
     const result: AccountDataMap = {};
     for (const [key, base64Value] of Object.entries(raw ?? {})) {
       result[key] = Buffer.from(base64Value, "base64").toString("utf8");

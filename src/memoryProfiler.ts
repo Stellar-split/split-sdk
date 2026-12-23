@@ -63,11 +63,23 @@ export interface MemorySnapshot {
 export class MemoryProfiler {
   private _initialized = false;
   private _snapshots: MemorySnapshot[] = [];
+  private _maxSnapshots = 1000;
 
   /** Initialize the profiler. */
   init(): void {
     this._initialized = true;
     this._snapshots = [];
+  }
+
+  /**
+   * Cap the number of retained snapshots so long-running profiling cannot grow
+   * the heap without bound. Oldest snapshots are evicted first.
+   */
+  setMaxSnapshots(max: number): void {
+    this._maxSnapshots = Math.max(1, Math.floor(max));
+    if (this._snapshots.length > this._maxSnapshots) {
+      this._snapshots.splice(0, this._snapshots.length - this._maxSnapshots);
+    }
   }
 
   /** Take a memory usage snapshot and return it. */
@@ -82,6 +94,9 @@ export class MemoryProfiler {
       timestamp: Date.now(),
     };
     this._snapshots.push(entry);
+    if (this._snapshots.length > this._maxSnapshots) {
+      this._snapshots.splice(0, this._snapshots.length - this._maxSnapshots);
+    }
     return entry;
   }
 

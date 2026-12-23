@@ -9,16 +9,36 @@
 export type HealthStatus = 'healthy' | 'degraded' | 'unhealthy';
 
 export { StellarSplitClient } from "./client.js";
+export {
+  compress,
+  decompress,
+  compressPayload,
+  decompressPayload,
+  compressMetadata,
+  decompressMetadata,
+  detectCompressionSupport,
+  isCompressedPayload,
+  transparentDecompress,
+  createCompressionRequestInterceptor,
+  createCompressionResponseInterceptor,
+} from "./compression.js";
+export type {
+  CompressionAlgorithm,
+  CompressionLevel,
+  CompressionOptions,
+  CompressionConfig,
+  CompressionMetrics,
+  CompressedPayload,
+  CompressedData,
+} from "./compression.js";
 export * from "./client/modules/index.js";
 export { FinalityChecker } from "./finalityChecker.js";
-export { AccountAuditTrail } from "./audit/AccountAuditTrail.js";
-export type {
-  AccountAuditAction,
-  AccountAuditEvent,
-  AccountAuditEntry,
-  AccountAuditReport,
-  AccountAuditListener,
-} from "./audit/AccountAuditTrail.js";
+export {
+  DIContainer,
+  DependencyInjectionContainer,
+  Container,
+} from "./diContainer.js";
+export type { Lifecycle, Factory } from "./diContainer.js";
 export { buildPaymentMemo, parsePaymentMemo } from "./memoBuilder.js";
 export {
   parseAmount,
@@ -51,6 +71,15 @@ export type {
   TelemetryCallStartParams,
   TelemetryCallEndParams,
 } from "./telemetryHooks.js";
+
+export { SdkMiddlewareChain } from "./sdkMiddleware.js";
+export type {
+  SdkContext,
+  SdkNext,
+  SdkMiddleware,
+  SdkMiddlewarePlugin,
+  SdkMiddlewareStats,
+} from "./sdkMiddleware.js";
 
 export { PluginRegistry, LoggingPlugin, MetricsPlugin } from "./plugin.js";
 export type { SdkPlugin, SdkMethodName, PluginArgs, PluginResult, StellarSplitClientContext } from "./plugin.js";
@@ -485,6 +514,9 @@ export type {
   SpeedscopeFrame,
   SpeedscopeEvent,
   ProfilerSessionOptions,
+  MethodProfileMetrics,
+  ProfilingMetrics,
+  ProfilingReport,
 } from "./profiler.js";
 export { MemoryProfiler, memoryProfiler, ProfilerNotInitializedError } from "./memoryProfiler.js";
 export type { MemorySnapshot } from "./memoryProfiler.js";
@@ -543,6 +575,9 @@ export type { IdempotencyKeyParams } from "./dedup.js";
 
 export { TxQueue } from "./queue.js";
 
+export { OperationQueue, OperationPriority } from "./operationQueue.js";
+export type { OperationPriorityValue } from "./operationQueue.js";
+
 export { replayEvents } from "./events.js";
 export { sdkEvents } from "./events.js";
 export {
@@ -559,6 +594,8 @@ export type { FinalityServerLike } from "./finalityChecker.js";
 export { ApprovalWorkflowSequencer, ApprovalSession } from "./approvalWorkflowSequencer.js";
 export type { ApprovalWorkflowOptions, NotificationAdapter, SignatureApplier } from "./approvalWorkflowSequencer.js";
 export { OperationChunker, MAX_OPERATIONS_PER_TRANSACTION } from "./operationChunker.js";
+export { OperationCache, OPERATION_CACHE_NAMESPACE } from "./operationCache.js";
+export type { OperationCacheOptions, OperationCacheKeyParams } from "./operationCache.js";
 export { StreamHealthProbe } from "./streamHealthProbe.js";
 export type { MonitoredStream, StreamHealthProbeOptions } from "./streamHealthProbe.js";
 export {
@@ -570,6 +607,16 @@ export {
   CircuitBreakerMonitor,
   defaultCircuitBreakerMonitor,
 } from "./circuitBreakerMonitor.js";
+
+// Operation monitoring (issue #1488)
+export { OperationMonitor, defaultOperationMonitor } from "./operationMonitoring.js";
+export type {
+  OperationStatus,
+  OperationMetric,
+  OperationAlert,
+  OperationMonitoringOptions,
+  OperationDashboard,
+} from "./operationMonitoring.js";
 
 // Circuit breaker + retry resilience layer (Issue #419)
 export { CircuitBreaker } from "./circuitBreaker.js";
@@ -661,6 +708,14 @@ export { watchExpiry } from "./watcher.js";
 
 export { DeadlineEngine } from "./deadlineEngine.js";
 
+// Deadline helpers (bigint Unix seconds) — used by the example applications.
+export {
+  deadlineFromDays,
+  isDeadlineValid,
+  timeUntilDeadline,
+} from "./deadline.js";
+export type { DeadlineRemaining } from "./deadline.js";
+
 export { LedgerCloseEstimator } from "./ledgerCloseEstimator.js";
 export type {
   LedgerCloseEstimatorOptions,
@@ -687,6 +742,8 @@ export { OfferTracker } from "./offerTracker.js";
 export type { OfferTrackerConfig, OfferTrackerEventMap } from "./offerTracker.js";
 
 export { SimpleCache, Cache } from "./cache.js";
+export { CachingLayer, createCachingLayer } from "./cachingLayer.js";
+export type { CachingLayerOptions, CachingLayerStats } from "./cachingLayer.js";
 export { Recorder, createRecorder } from "./recorder.js";
 export type { SessionRecording, RecordingEntry, ReplayResult } from "./recorder.js";
 
@@ -868,6 +925,8 @@ export {
   getRecoveryStrategy,
   getRecoveryPlan,
   executeWithRecovery,
+  runWithRecovery,
+  isTransientError,
 } from "./errorRecovery.js";
 export type {
   RecoveryAction,
@@ -1324,7 +1383,7 @@ export type { DebounceConfig } from "./requestDebouncer.js";
 
 // Memory Optimization (#1138)
 export { ObjectPool, MemoryOptimizer } from "./memoryOptimizer.js";
-export type { MemoryReport } from "./memoryOptimizer.js";
+export type { MemoryReport, ObjectPoolOptions } from "./memoryOptimizer.js";
 
 // Streaming Datasets (#1139)
 export { StreamingDatasetIterator } from "./streamingDataset.js";
@@ -1347,6 +1406,22 @@ export type {
   MetricsReport,
   MetricsCollectorOptions,
 } from "./metricsCollection.js";
+
+// SDK Monitoring and Metrics (#1453)
+export {
+  MonitoringDashboard,
+  MetricsAlertManager,
+  MetricsHistory,
+} from "./monitoringMetrics.js";
+export type {
+  DashboardPanel,
+  DashboardSnapshot,
+  AlertComparator,
+  AlertRule,
+  AlertNotification,
+  AlertSink,
+  MetricsHistoryPoint,
+} from "./monitoringMetrics.js";
 
 // Stellar Asset Validation (#1375)
 export {
@@ -1388,9 +1463,22 @@ export type { RequestInterceptor, ResponseInterceptor, ErrorInterceptor } from "
 
 // Lazy-loaded modules (#1175) — deferred until actually needed to keep the
 // base bundle small.
+const lazyModuleCache = new Map<string, Promise<unknown>>();
+
+function loadLazyModule<T>(key: string, loader: () => Promise<T>): Promise<T> {
+  const cached = lazyModuleCache.get(key);
+  if (cached) return cached as Promise<T>;
+  const promise = loader().catch((err) => {
+    lazyModuleCache.delete(key);
+    throw err;
+  });
+  lazyModuleCache.set(key, promise);
+  return promise;
+}
+
 export async function getProofModule() {
-  return import("./proof.js");
+  return loadLazyModule("proof", () => import("./proof.js"));
 }
 export async function getExportModule() {
-  return import("./export.js");
+  return loadLazyModule("export", () => import("./export.js"));
 }

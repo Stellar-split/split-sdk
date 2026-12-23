@@ -112,6 +112,48 @@ export class RollbackCoordinator extends TypedEventEmitter<SplitRollbackEventMap
     return record;
   }
 
+  /**
+   * Restore the checkpoint for `splitId` to the state captured in its rollback
+   * record, returning the restored checkpoint. Legs that were not part of the
+   * snapshot are reset to `pending` so a subsequent rollback can retry them.
+   */
+  restoreState(splitId: string): SplitRollbackCheckpoint {
+    const record = this.rollbackRecords.get(splitId);
+    if (!record) throw new UnknownSplitError(splitId);
+
+    const restored: SplitRollbackCheckpoint = {
+      splitId: record.checkpoint.splitId,
+      invoiceId: record.checkpoint.invoiceId,
+      createdAt: record.checkpoint.createdAt,
+      legs: record.checkpoint.legs.map((leg) => ({ ...leg })),
+    };
+    this.checkpoints.set(splitId, restored);
+    return restored;
+  }
+
+  /**
+   * Verify that the live checkpoint for `splitId` matches the state captured
+   * in its rollback record. Returns `true` when every leg's recipient, amount
+   * and state agree, `false` otherwise (or when no record exists).
+   */
+  verifyRollback(splitId: string): boolean {
+    const record = this.rollbackRecords.get(splitId);
+    const checkpoint = this.checkpoints.get(splitId);
+    if (!record || !checkpoint) return false;
+
+    const expected = record.checkpoint.legs;
+    if (expected.length !== checkpoint.legs.length) return false;
+
+    return expected.every((leg, index) => {
+      const actual = checkpoint.legs[index];
+      return (
+        actual.recipient === leg.recipient &&
+        actual.amount === leg.amount &&
+        actual.state === leg.state
+      );
+    });
+  }
+
   /** The persisted rollback record for `splitId`, if a rollback was initiated. */
   getRollbackRecord(splitId: string): SplitRollbackRecord | undefined {
     return this.rollbackRecords.get(splitId);

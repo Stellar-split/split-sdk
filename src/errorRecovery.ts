@@ -446,6 +446,9 @@ function extractCode(error: SdkErrorCode | string | Error): SdkErrorCode | null 
     raw = error;
   } else if (error instanceof SdkError || error instanceof StellarSplitError) {
     raw = String(error.code);
+  } else if (error && typeof (error as { code?: unknown }).code === "string") {
+    // Plain errors tagged with a code (e.g. `Object.assign(new Error(), { code })`).
+    raw = (error as { code: string }).code;
   } else {
     return null;
   }
@@ -511,6 +514,8 @@ export interface RecoveryRunOptions {
   sleep?: (ms: number) => Promise<void>;
   /** Invoked before each backoff delay with the 1-based retry attempt number. */
   onRetry?: (attempt: number, strategy: RecoveryStrategy) => void;
+  /** Fallback used when the operation fails permanently or exhausts retries. */
+  fallback?: (error: unknown, attempts: number) => T | Promise<T>;
 }
 
 const defaultSleep = (ms: number): Promise<void> =>
@@ -557,6 +562,12 @@ export interface RecoveryRunnerOptions extends RecoveryHooks, BackoffOptions {
   sleep?: (ms: number) => Promise<void>;
   /** Override the maximum number of attempts (overrides the strategy's `maxAttempts`). */
   maxAttempts?: number;
+  /**
+   * Fallback invoked when the operation fails permanently or exhausts its
+   * retries. Its return value is used as the operation result; if it throws,
+   * that error propagates instead of the original failure.
+   */
+  fallback?: (error: unknown, attempts: number) => T | Promise<T>;
   /** Override the random source for jitter (useful in tests). Defaults to `Math.random`. */
   random?: () => number;
 }
@@ -696,8 +707,7 @@ export async function runWithRecovery<T>(
       await options.onSuccess?.(result, attempt);
       return result;
     } catch (err) {
-      const errCode =
-        err instanceof SdkError ? err.code : (options.code ?? null);
+      const errCode = extractCode(err as Error) ?? options.code ?? null;
       const strategy = errCode
         ? RECOVERY_STRATEGY_TABLE[errCode]
         : GENERIC_RECOVERY_STRATEGY;
@@ -707,6 +717,14 @@ export async function runWithRecovery<T>(
       const canRetry = transient && attempt < maxAttempts;
 
       if (!canRetry || options.signal?.aborted) {
+        if (options.fallback) {
+          const fallbackResult = await options.fallback(err, attempt);
+          recoveryStats.successes += 1;
+          recoveryStats.totalBackoffMs += backoffTotal;
+          recoveryStats.totalTimeMs += Date.now() - startedAt;
+          await options.onSuccess?.(fallbackResult, attempt);
+          return fallbackResult;
+        }
         recoveryStats.failures += 1;
         recoveryStats.totalBackoffMs += backoffTotal;
         recoveryStats.totalTimeMs += Date.now() - startedAt;
@@ -761,6 +779,7 @@ export async function executeWithRecovery<T>(
     beforeRetry: options.onRetry
       ? (attempt, _err, _delay, strategy) => options.onRetry!(attempt, strategy)
       : undefined,
+    fallback: options.fallback,
   });
 }
 

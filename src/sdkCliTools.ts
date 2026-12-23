@@ -11,6 +11,15 @@ export interface CliCommand {
   handler: CliCommandHandler;
 }
 
+export interface CliConfig {
+  defaults?: Record<string, string | boolean>;
+  aliases?: Record<string, string>;
+}
+
+export interface SdkCliOptions {
+  config?: CliConfig;
+}
+
 /** Splits `argv` (positional args and `--flag`/`--key=value` options) into
  * a command name plus a {@link CliCommandContext}. */
 function parseArgv(argv: string[]): { name: string | undefined; ctx: CliCommandContext } {
@@ -40,6 +49,11 @@ function parseArgv(argv: string[]): { name: string | undefined; ctx: CliCommandC
  */
 export class SdkCli {
   private readonly commands = new Map<string, CliCommand>();
+  private readonly config: CliConfig;
+
+  constructor(options: SdkCliOptions = {}) {
+    this.config = options.config ?? {};
+  }
 
   /** Registers `command`, keyed by `command.name`. */
   register(command: CliCommand): void {
@@ -53,10 +67,12 @@ export class SdkCli {
     if (name === undefined) {
       throw new Error('SdkCli: no command given');
     }
-    const command = this.commands.get(name);
+    const resolved = this.config.aliases?.[name] ?? name;
+    const command = this.commands.get(resolved);
     if (!command) {
       throw new Error(`SdkCli: unknown command "${name}"`);
     }
+    ctx.options = { ...(this.config.defaults ?? {}), ...ctx.options };
     return command.handler(ctx);
   }
 
@@ -75,5 +91,18 @@ export class SdkCli {
   /** Every registered command name. */
   listCommands(): string[] {
     return Array.from(this.commands.keys());
+  }
+}
+
+/** Loads CLI configuration from a JSON file, returning an empty config when
+ * the file is missing or unreadable. */
+export function loadCliConfig(path: string): CliConfig {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const fs = require('fs') as typeof import('fs');
+    if (!fs.existsSync(path)) return {};
+    return JSON.parse(fs.readFileSync(path, 'utf8')) as CliConfig;
+  } catch {
+    return {};
   }
 }
