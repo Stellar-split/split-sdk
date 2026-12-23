@@ -581,6 +581,8 @@ export type { FinalityServerLike } from "./finalityChecker.js";
 export { ApprovalWorkflowSequencer, ApprovalSession } from "./approvalWorkflowSequencer.js";
 export type { ApprovalWorkflowOptions, NotificationAdapter, SignatureApplier } from "./approvalWorkflowSequencer.js";
 export { OperationChunker, MAX_OPERATIONS_PER_TRANSACTION } from "./operationChunker.js";
+export { OperationCache, OPERATION_CACHE_NAMESPACE } from "./operationCache.js";
+export type { OperationCacheOptions, OperationCacheKeyParams } from "./operationCache.js";
 export { StreamHealthProbe } from "./streamHealthProbe.js";
 export type { MonitoredStream, StreamHealthProbeOptions } from "./streamHealthProbe.js";
 export {
@@ -592,6 +594,16 @@ export {
   CircuitBreakerMonitor,
   defaultCircuitBreakerMonitor,
 } from "./circuitBreakerMonitor.js";
+
+// Operation monitoring (issue #1488)
+export { OperationMonitor, defaultOperationMonitor } from "./operationMonitoring.js";
+export type {
+  OperationStatus,
+  OperationMetric,
+  OperationAlert,
+  OperationMonitoringOptions,
+  OperationDashboard,
+} from "./operationMonitoring.js";
 
 // Circuit breaker + retry resilience layer (Issue #419)
 export { CircuitBreaker } from "./circuitBreaker.js";

@@ -169,7 +169,9 @@ export function validateBatchOperation(op: BatchOperation, index: number): void 
   // used by the fully-typed `payment` branch below.
   if (!("type" in op)) {
     if ("destination" in op && "amount" in op) {
-      const loose = op as unknown as { destination: unknown; amount: unknown; token?: unknown };
+      // Normalize the shorthand into a typed payment operation so downstream
+      // XDR conversion and execution treat it identically to `type: "payment"`.
+      const loose = op as unknown as { destination: unknown; amount: unknown; token?: unknown; asset?: unknown; source?: unknown };
       if (typeof loose.destination !== "string" || loose.destination.length === 0) {
         throw new ValidationError(`Invalid payment destination at index ${index}: ${loose.destination}`, { index });
       }
@@ -179,6 +181,11 @@ export function validateBatchOperation(op: BatchOperation, index: number): void 
       }
       if ("token" in loose && (typeof loose.token !== "string" || loose.token.length === 0)) {
         throw new ValidationError(`Payment token must be a non-empty string at index ${index}`, { index });
+      }
+      const target = op as unknown as Record<string, unknown>;
+      target.type = "payment";
+      if (target.asset === undefined && typeof loose.token === "string") {
+        target.asset = loose.token;
       }
       return;
     }
