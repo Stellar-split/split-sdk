@@ -507,6 +507,9 @@ export type {
   SpeedscopeFrame,
   SpeedscopeEvent,
   ProfilerSessionOptions,
+  MethodProfileMetrics,
+  ProfilingMetrics,
+  ProfilingReport,
 } from "./profiler.js";
 export { MemoryProfiler, memoryProfiler, ProfilerNotInitializedError } from "./memoryProfiler.js";
 export type { MemorySnapshot } from "./memoryProfiler.js";
@@ -698,6 +701,14 @@ export { watchExpiry } from "./watcher.js";
 
 export { DeadlineEngine } from "./deadlineEngine.js";
 
+// Deadline helpers (bigint Unix seconds) — used by the example applications.
+export {
+  deadlineFromDays,
+  isDeadlineValid,
+  timeUntilDeadline,
+} from "./deadline.js";
+export type { DeadlineRemaining } from "./deadline.js";
+
 export { LedgerCloseEstimator } from "./ledgerCloseEstimator.js";
 export type {
   LedgerCloseEstimatorOptions,
@@ -724,6 +735,8 @@ export { OfferTracker } from "./offerTracker.js";
 export type { OfferTrackerConfig, OfferTrackerEventMap } from "./offerTracker.js";
 
 export { SimpleCache, Cache } from "./cache.js";
+export { CachingLayer, createCachingLayer } from "./cachingLayer.js";
+export type { CachingLayerOptions, CachingLayerStats } from "./cachingLayer.js";
 export { Recorder, createRecorder } from "./recorder.js";
 export type { SessionRecording, RecordingEntry, ReplayResult } from "./recorder.js";
 
@@ -1363,7 +1376,7 @@ export type { DebounceConfig } from "./requestDebouncer.js";
 
 // Memory Optimization (#1138)
 export { ObjectPool, MemoryOptimizer } from "./memoryOptimizer.js";
-export type { MemoryReport } from "./memoryOptimizer.js";
+export type { MemoryReport, ObjectPoolOptions } from "./memoryOptimizer.js";
 
 // Streaming Datasets (#1139)
 export { StreamingDatasetIterator } from "./streamingDataset.js";
