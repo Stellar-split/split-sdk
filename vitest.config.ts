@@ -5,7 +5,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./test/setup.ts'],
-    include: ['test/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
+    include: ['test/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}', 'src/__tests__/sdkTracing.test.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

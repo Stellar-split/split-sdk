@@ -1474,6 +1474,18 @@ export { Tag, MethodTag, Logged, getClassTags, getMethodTags } from "./sdkDecora
 export { InterceptorChain } from "./sdkInterceptors.js";
 export type { RequestInterceptor, ResponseInterceptor, ErrorInterceptor } from "./sdkInterceptors.js";
 
+export { SdkTracer, SdkSpan, InMemorySpanExporter, ConsoleSpanExporter } from "./sdkTracing.js";
+export type {
+  SpanExporter,
+  SpanRecord,
+  SpanStatus,
+  SpanAttributes,
+  SpanAttributeValue,
+  TraceOptions,
+  SpanOptions,
+  SdkTracerOptions,
+} from "./sdkTracing.js";
+
 // Lazy-loaded modules (#1175) — deferred until actually needed to keep the
 // base bundle small.
 const lazyModuleCache = new Map<string, Promise<unknown>>();

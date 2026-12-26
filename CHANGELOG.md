@@ -10,6 +10,10 @@ All notable changes to this project will be documented in this file.
 
 ### Features
 
+- **Add SDK distributed tracing (closes #1527)**
+  - `SdkTracer` creates traces and parent/child spans with UUID v4 trace, span, and correlation IDs (`src/sdkTracing.ts`)
+  - `withTrace` scopes sync/async operations, recording duration, attributes, and error status automatically
+  - Pluggable `SpanExporter` with `InMemorySpanExporter` and `ConsoleSpanExporter`; `flush()` batches finished spans and retains them for retry when an exporter fails
 
 - **Add pluggable signing key vault adapter (closes #589)**
   - `Signer` interface (`sign(txHash: Buffer): Promise<Buffer>`) decouples signing from key storage — inject an HSM, cloud KMS, or encrypted keystore without SDK changes
