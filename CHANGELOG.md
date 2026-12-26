@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 ### Features
 
 
+- **Add SDK backoff strategies (closes #1525)**
+  - `exponentialBackoff`, `linearBackoff`, and `constantBackoff` factories return O(1) `BackoffStrategy` delay functions with configurable base delay, growth factor, delay cap, and bounded symmetric jitter
+  - `customBackoff` wraps user-supplied strategies, clamping results to `[0, maxDelayMs]` and rejecting non-finite delays
+  - Cap-before-jitter ordering keeps delays finite and bounded even for very large attempt numbers; injectable `random` source enables deterministic tests
 - **Add pluggable signing key vault adapter (closes #589)**
   - `Signer` interface (`sign(txHash: Buffer): Promise<Buffer>`) decouples signing from key storage — inject an HSM, cloud KMS, or encrypted keystore without SDK changes
   - `KeypairSigner` wraps an in-memory stellar-sdk `Keypair`; produces 64-byte ed25519 signatures verifiable via `Keypair.verify`
