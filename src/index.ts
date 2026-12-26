@@ -178,9 +178,27 @@ export type {
   SuggestRecipientsOptions as RecipientSuggestionOptions,
 } from "./recipientSuggestions.js";
 
-// NOTE: #1246 (payment reminders) was also referenced by a re-export block
-// here but ./paymentReminders.ts was never added. ./invoiceReminderScheduler.ts
-// is a separate, unrelated feature (not exported from here).
+// Invoice reminder scheduler & cancellation API (issue #616)
+export {
+  InvoiceReminderScheduler,
+  DEFAULT_GRACE_PERIOD_MS,
+  scheduleReminder,
+  cancelReminder,
+  getPendingReminders,
+  clearAllReminders,
+} from "./invoiceReminderScheduler.js";
+export type {
+  PendingReminder,
+  ReminderCallback,
+  ReminderOffsetConfig,
+  ReminderMessage,
+  ReminderTemplate,
+  ReminderNotificationCenter,
+  ReminderDeliveryRecord,
+  InvoiceReminderSchedulerEventMap,
+  InvoiceDueAtResolver,
+  InvoiceReminderSchedulerOptions,
+} from "./invoiceReminderScheduler.js";
 export {
   validateBulkImport,
   SUPPORTED_SCHEMA_VERSIONS,

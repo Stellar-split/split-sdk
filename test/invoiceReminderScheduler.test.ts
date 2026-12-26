@@ -2,7 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   InvoiceReminderScheduler,
   DEFAULT_GRACE_PERIOD_MS,
+  scheduleReminder,
+  cancelReminder,
+  getPendingReminders,
+  clearAllReminders,
 } from "../src/invoiceReminderScheduler.js";
+import * as sdkIndex from "../src/index.js";
 import { loadReminderSchedules } from "../src/snapshot.js";
 import type { ReminderEvent } from "../src/types.js";
 
@@ -151,5 +156,178 @@ describe("InvoiceReminderScheduler", () => {
 
     expect(events).toHaveLength(0);
     expect(scheduler.list()[0]!.status).toBe("expired");
+  });
+
+  it("cancelReminder(id) cancels a single reminder without affecting others", async () => {
+    scheduler = new InvoiceReminderScheduler(() => DUE_AT);
+    const events: ReminderEvent[] = [];
+    scheduler.on("invoiceReminderDue", (e) => events.push(e));
+
+    const [first, second] = await scheduler.schedule(INVOICE_ID, [
+      60 * 60 * 1000,
+      30 * 60 * 1000,
+    ]);
+
+    expect(scheduler.cancelReminder(first!.id)).toBe(true);
+    expect(scheduler.cancelReminder(first!.id)).toBe(false);
+    expect(scheduler.cancelReminder("nonexistent-id")).toBe(false);
+
+    expect(scheduler.getPendingReminders()).toEqual([
+      {
+        reminderId: second!.id,
+        invoiceId: INVOICE_ID,
+        remindAt: second!.fireAt,
+      },
+    ]);
+
+    vi.advanceTimersByTime(24 * 60 * 60 * 1000);
+    expect(events).toEqual([
+      { invoiceId: INVOICE_ID, offsetMs: 30 * 60 * 1000, dueAt: DUE_AT },
+    ]);
+    expect(scheduler.cancelReminder(second!.id)).toBe(false);
+    expect(scheduler.getPendingReminders()).toEqual([]);
+  });
+
+  it("clearAllReminders() stops timers and clears persisted schedules", async () => {
+    scheduler = new InvoiceReminderScheduler(() => DUE_AT);
+    const events: ReminderEvent[] = [];
+    scheduler.on("invoiceReminderDue", (e) => events.push(e));
+
+    await scheduler.schedule(INVOICE_ID, [60 * 60 * 1000, 30 * 60 * 1000]);
+    scheduler.clearAllReminders();
+
+    expect(scheduler.getPendingReminders()).toEqual([]);
+    expect(loadReminderSchedules()).toEqual([]);
+
+    vi.advanceTimersByTime(24 * 60 * 60 * 1000);
+    expect(events).toHaveLength(0);
+  });
+});
+
+describe("standalone invoice reminder cancellation API", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    clearAllReminders();
+  });
+
+  afterEach(() => {
+    clearAllReminders();
+    vi.useRealTimers();
+  });
+
+  it("exports scheduleReminder, cancelReminder, getPendingReminders, and clearAllReminders from src/index.ts", () => {
+    expect(sdkIndex.scheduleReminder).toBe(scheduleReminder);
+    expect(sdkIndex.cancelReminder).toBe(cancelReminder);
+    expect(sdkIndex.getPendingReminders).toBe(getPendingReminders);
+    expect(sdkIndex.clearAllReminders).toBe(clearAllReminders);
+    expect(sdkIndex.InvoiceReminderScheduler).toBe(InvoiceReminderScheduler);
+  });
+
+  it("scheduleReminder returns an opaque unique reminderId and fires at remindAt", () => {
+    const cb1 = vi.fn();
+    const cb2 = vi.fn();
+    const id1 = scheduleReminder("inv_1", NOW + 5_000, cb1);
+    const id2 = scheduleReminder("inv_2", NOW + 10_000, cb2);
+
+    expect(typeof id1).toBe("string");
+    expect(id1.length).toBeGreaterThan(0);
+    expect(id1).not.toBe(id2);
+
+    vi.advanceTimersByTime(4_999);
+    expect(cb1).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
+    expect(cb1).toHaveBeenCalledTimes(1);
+    expect(cb1).toHaveBeenCalledWith("inv_1");
+    expect(cb2).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(5_000);
+    expect(cb2).toHaveBeenCalledTimes(1);
+    expect(cb2).toHaveBeenCalledWith("inv_2");
+  });
+
+  it("cancelReminder before fire returns true and prevents callback even after scheduled time passes", () => {
+    const cb = vi.fn();
+    const id = scheduleReminder("inv_early_paid", NOW + 10_000, cb);
+
+    expect(cancelReminder(id)).toBe(true);
+    expect(cancelReminder(id)).toBe(false);
+
+    vi.advanceTimersByTime(60_000);
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it("cancelReminder returns false for unknown IDs", () => {
+    expect(cancelReminder("unknown-reminder-id")).toBe(false);
+    expect(cancelReminder("")).toBe(false);
+  });
+
+  it("cancelReminder returns false for already-fired reminders", () => {
+    const cb = vi.fn();
+    const id = scheduleReminder("inv_fired", NOW + 1_000, cb);
+
+    vi.advanceTimersByTime(1_000);
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cancelReminder(id)).toBe(false);
+  });
+
+  it("getPendingReminders returns only not-yet-fired, not-cancelled reminders", () => {
+    const cb = vi.fn();
+    const idFired = scheduleReminder("inv_fired", NOW + 1_000, cb);
+    const idCancelled = scheduleReminder("inv_cancelled", NOW + 5_000, cb);
+    const idPending = scheduleReminder("inv_pending", NOW + 10_000, cb);
+
+    expect(getPendingReminders()).toEqual([
+      { reminderId: idFired, invoiceId: "inv_fired", remindAt: NOW + 1_000 },
+      { reminderId: idCancelled, invoiceId: "inv_cancelled", remindAt: NOW + 5_000 },
+      { reminderId: idPending, invoiceId: "inv_pending", remindAt: NOW + 10_000 },
+    ]);
+
+    expect(cancelReminder(idCancelled)).toBe(true);
+    expect(getPendingReminders()).toEqual([
+      { reminderId: idFired, invoiceId: "inv_fired", remindAt: NOW + 1_000 },
+      { reminderId: idPending, invoiceId: "inv_pending", remindAt: NOW + 10_000 },
+    ]);
+
+    vi.advanceTimersByTime(1_000);
+    expect(getPendingReminders()).toEqual([
+      { reminderId: idPending, invoiceId: "inv_pending", remindAt: NOW + 10_000 },
+    ]);
+  });
+
+  it("clearAllReminders cancels all pending timers and empties getPendingReminders", () => {
+    const cb = vi.fn();
+    scheduleReminder("inv_a", NOW + 2_000, cb);
+    scheduleReminder("inv_b", NOW + 4_000, cb);
+
+    expect(getPendingReminders()).toHaveLength(2);
+    clearAllReminders();
+    expect(getPendingReminders()).toEqual([]);
+
+    vi.advanceTimersByTime(10_000);
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it("marks reminder as fired before invoking callback so re-entrant cancel returns false", () => {
+    let reentrantCancelResult: boolean | null = null;
+    let pendingCountInCallback = -1;
+    let id = "";
+
+    id = scheduleReminder("inv_reentrant", NOW + 500, () => {
+      reentrantCancelResult = cancelReminder(id);
+      pendingCountInCallback = getPendingReminders().length;
+    });
+
+    vi.advanceTimersByTime(500);
+    expect(reentrantCancelResult).toBe(false);
+    expect(pendingCountInCallback).toBe(0);
+  });
+
+  it("rejects invalid invoiceId or non-finite remindAt", () => {
+    const cb = vi.fn();
+    expect(() => scheduleReminder("", NOW + 1_000, cb)).toThrow(/invoiceId/);
+    expect(() => scheduleReminder("inv_bad", Number.NaN, cb)).toThrow(/remindAt/);
+    expect(() => scheduleReminder("inv_bad", Number.POSITIVE_INFINITY, cb)).toThrow(/remindAt/);
   });
 });

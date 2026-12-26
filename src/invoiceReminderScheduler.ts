@@ -116,6 +116,111 @@ export interface InvoiceReminderSchedulerOptions {
 /** Default grace period for firing missed reminders after a restart. */
 export const DEFAULT_GRACE_PERIOD_MS = 60_000;
 
+/** Snapshot of a scheduled reminder that has neither fired nor been cancelled. */
+export interface PendingReminder {
+  reminderId: string;
+  invoiceId: string;
+  remindAt: number;
+}
+
+/** Callback invoked when a reminder scheduled via {@link scheduleReminder} fires. */
+export type ReminderCallback = (invoiceId: string) => void;
+
+interface StandaloneReminderRecord {
+  reminderId: string;
+  invoiceId: string;
+  remindAt: number;
+  callback: ReminderCallback;
+  timer: ReturnType<typeof setTimeout>;
+  status: "pending" | "fired" | "cancelled";
+}
+
+const standaloneReminders = new Map<string, StandaloneReminderRecord>();
+
+/**
+ * Schedule a one-shot reminder for `invoiceId` at Unix timestamp `remindAt` (ms).
+ * Returns an opaque unique `reminderId` that can be passed to {@link cancelReminder}.
+ */
+export function scheduleReminder(
+  invoiceId: string,
+  remindAt: number,
+  callback: ReminderCallback,
+): string {
+  if (!invoiceId || typeof invoiceId !== "string") {
+    throw new Error("invoiceId must be a non-empty string");
+  }
+  if (!Number.isFinite(remindAt)) {
+    throw new Error("remindAt must be a finite Unix timestamp in milliseconds");
+  }
+
+  const reminderId = randomUUID();
+  const delayMs = Math.max(0, remindAt - Date.now());
+
+  const record: StandaloneReminderRecord = {
+    reminderId,
+    invoiceId,
+    remindAt,
+    callback,
+    status: "pending",
+    timer: setTimeout(() => {
+      if (record.status !== "pending") return;
+      record.status = "fired";
+      standaloneReminders.delete(reminderId);
+      record.callback(record.invoiceId);
+    }, delayMs),
+  };
+
+  standaloneReminders.set(reminderId, record);
+  return reminderId;
+}
+
+/**
+ * Cancel a previously scheduled reminder by its `reminderId`.
+ * Returns `true` if the reminder was pending and cancelled, or `false` if the ID
+ * is unknown, already fired, or already cancelled.
+ */
+export function cancelReminder(reminderId: string): boolean {
+  const record = standaloneReminders.get(reminderId);
+  if (!record || record.status !== "pending") {
+    return false;
+  }
+
+  clearTimeout(record.timer);
+  record.status = "cancelled";
+  standaloneReminders.delete(reminderId);
+  return true;
+}
+
+/**
+ * Return all reminders scheduled via {@link scheduleReminder} that have not yet
+ * fired and have not been cancelled.
+ */
+export function getPendingReminders(): PendingReminder[] {
+  const pending: PendingReminder[] = [];
+  for (const record of standaloneReminders.values()) {
+    if (record.status === "pending") {
+      pending.push({
+        reminderId: record.reminderId,
+        invoiceId: record.invoiceId,
+        remindAt: record.remindAt,
+      });
+    }
+  }
+  return pending;
+}
+
+/**
+ * Cancel all pending reminders and clear internal timer state.
+ * Intended for test teardown.
+ */
+export function clearAllReminders(): void {
+  for (const record of standaloneReminders.values()) {
+    clearTimeout(record.timer);
+    record.status = "cancelled";
+  }
+  standaloneReminders.clear();
+}
+
 /**
  * Schedules and fires due-date reminders for invoices.
  *
@@ -207,6 +312,48 @@ export class InvoiceReminderScheduler extends TypedEventEmitter<InvoiceReminderS
     this.schedules = this.schedules.map((s) =>
       cancelledIds.has(s.id) ? { ...s, status: "cancelled" as const } : s,
     );
+    this._persist();
+  }
+
+  /**
+   * Cancel a single pending reminder by its schedule ID.
+   * Returns `true` if cancelled, or `false` if unknown or not pending.
+   */
+  cancelReminder(reminderId: string): boolean {
+    const entry = this.schedules.find((s) => s.id === reminderId);
+    if (!entry || entry.status !== "pending") {
+      return false;
+    }
+
+    const timer = this.timers.get(entry.id);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      this.timers.delete(entry.id);
+    }
+
+    this.schedules = this.schedules.map((s) =>
+      s.id === reminderId ? { ...s, status: "cancelled" as const } : s,
+    );
+    this._persist();
+    return true;
+  }
+
+  /** Return all not-yet-fired, not-cancelled reminders managed by this scheduler. */
+  getPendingReminders(): PendingReminder[] {
+    return this.schedules
+      .filter((s) => s.status === "pending")
+      .map((s) => ({
+        reminderId: s.id,
+        invoiceId: s.invoiceId,
+        remindAt: s.fireAt,
+      }));
+  }
+
+  /** Stop all pending timers and remove all tracked reminders (useful for test teardown). */
+  clearAllReminders(): void {
+    for (const timer of this.timers.values()) clearTimeout(timer);
+    this.timers.clear();
+    this.schedules = [];
     this._persist();
   }
 
