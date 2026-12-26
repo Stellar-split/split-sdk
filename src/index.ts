@@ -1474,6 +1474,16 @@ export { Tag, MethodTag, Logged, getClassTags, getMethodTags } from "./sdkDecora
 export { InterceptorChain } from "./sdkInterceptors.js";
 export type { RequestInterceptor, ResponseInterceptor, ErrorInterceptor } from "./sdkInterceptors.js";
 
+export {
+  SdkTimeoutManager,
+  SdkTimeoutError,
+  SdkCancelledError,
+  isSdkTimeoutError,
+  isSdkCancelledError,
+  DEFAULT_SDK_TIMEOUT_MS,
+} from "./sdkTimeouts.js";
+export type { SdkTimeoutRule, SdkTimeoutOptions, SdkExecuteOptions, SdkCancelReason } from "./sdkTimeouts.js";
+
 // Lazy-loaded modules (#1175) — deferred until actually needed to keep the
 // base bundle small.
 const lazyModuleCache = new Map<string, Promise<unknown>>();

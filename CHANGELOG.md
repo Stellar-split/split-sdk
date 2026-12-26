@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 ### Features
 
 
+- **Add SDK timeout management (closes #1526)**
+  - `SdkTimeoutManager` enforces per-operation timeouts through declarative rules (`{ pattern, timeoutMs }`, `*` wildcard, most specific match wins) with a configurable default
+  - `execute()` hands the operation an `AbortSignal` that aborts on timeout or when a caller-supplied signal fires; timers and listeners are released on settle and `dispose()` cancels everything in flight
+  - New typed errors `SdkTimeoutError` (`SDK_TIMEOUT`) and `SdkCancelledError` (`SDK_CANCELLED`), plus `isSdkTimeoutError` / `isSdkCancelledError` guards
 - **Add pluggable signing key vault adapter (closes #589)**
   - `Signer` interface (`sign(txHash: Buffer): Promise<Buffer>`) decouples signing from key storage — inject an HSM, cloud KMS, or encrypted keystore without SDK changes
   - `KeypairSigner` wraps an in-memory stellar-sdk `Keypair`; produces 64-byte ed25519 signatures verifiable via `Keypair.verify`

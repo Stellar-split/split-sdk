@@ -5,7 +5,13 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./test/setup.ts'],
-    include: ['test/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
+    // Co-located SDK suites under src/__tests__ are opted in individually;
+    // the other legacy suites in that directory do not pass yet.
+    include: [
+      'test/**/*.test.{ts,tsx}',
+      'tests/**/*.test.{ts,tsx}',
+      'src/__tests__/sdkTimeouts.test.ts',
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
