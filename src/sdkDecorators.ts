@@ -43,7 +43,8 @@ export function MethodTag(tag: string) {
     context.addInitializer(function (this: unknown) {
       const ctor = (this as object).constructor;
       const tags = methodTagsFor(ctor).get(context.name) ?? [];
-      tags.push(tag);
+      // Initializers run once per instance, so only record each tag once.
+      if (!tags.includes(tag)) tags.push(tag);
       methodTagsFor(ctor).set(context.name, tags);
     });
   };

@@ -96,9 +96,17 @@ export class SecretsManager {
     this.now = options.now ?? (() => Date.now());
   }
 
-  /** Store a new secret, creating version 1. */
+  /**
+   * Store a secret. The first write creates version 1; writing an existing name
+   * adds a new version and keeps the history.
+   */
   set(name: string, value: SecretValue, policy?: RotationPolicy): SecretRecord {
     this.assertName(name);
+    const existing = this.records.get(name);
+    if (existing) {
+      if (policy) this.records.set(name, { ...existing, rotationPolicy: policy });
+      return this.rotate(name, value);
+    }
     const at = this.now();
     const version: SecretVersion = {
       version: 1,
@@ -117,6 +125,16 @@ export class SecretsManager {
     this.records.set(name, record);
     this.track(name, 1, 'write');
     return record;
+  }
+
+  /** Whether a secret with this name exists. */
+  has(name: string): boolean {
+    return this.records.has(name);
+  }
+
+  /** Remove a secret and all of its versions. Returns false if it did not exist. */
+  delete(name: string): boolean {
+    return this.records.delete(name);
   }
 
   /** Retrieve the plaintext value of the current version. */

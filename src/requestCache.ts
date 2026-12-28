@@ -93,7 +93,7 @@ export class RequestCache<T = unknown> {
       return undefined;
     }
 
-    if (Date.now() > item.expiresAt) {
+    if (Date.now() >= item.expiresAt) {
       this.store.delete(key);
       this.misses++;
       return undefined;
@@ -131,7 +131,7 @@ export class RequestCache<T = unknown> {
   has(key: string): boolean {
     const item = this.store.get(key);
     if (!item) return false;
-    if (Date.now() > item.expiresAt) {
+    if (Date.now() >= item.expiresAt) {
       this.store.delete(key);
       return false;
     }

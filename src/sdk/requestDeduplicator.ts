@@ -19,6 +19,8 @@ export interface DeduplicatorOptions {
   timeoutMs?: number;
   /** Maximum number of cached entries. Oldest entries evicted first. */
   maxCacheSize?: number;
+  /** Clock used for cache expiry. Defaults to `Date.now`. */
+  now?: () => number;
 }
 
 export interface DedupStats {
@@ -65,6 +67,7 @@ export class RequestDeduplicator {
   private readonly cacheTtlMs: number;
   private readonly timeoutMs: number;
   private readonly maxCacheSize: number;
+  private readonly now: () => number;
   private readonly cache = new Map<string, CacheEntry<unknown>>();
   private readonly inFlight = new Map<string, Promise<unknown>>();
   private readonly stats: DedupStats = {
@@ -79,6 +82,7 @@ export class RequestDeduplicator {
     this.cacheTtlMs = options.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.maxCacheSize = options.maxCacheSize ?? DEFAULT_MAX_CACHE_SIZE;
+    this.now = options.now ?? Date.now;
   }
 
   /**
@@ -159,7 +163,7 @@ export class RequestDeduplicator {
     if (!entry) {
       return undefined;
     }
-    if (entry.expiresAt <= Date.now()) {
+    if (entry.expiresAt <= this.now()) {
       this.cache.delete(key);
       return undefined;
     }
@@ -176,6 +180,6 @@ export class RequestDeduplicator {
         this.cache.delete(oldest);
       }
     }
-    this.cache.set(key, { value, expiresAt: Date.now() + this.cacheTtlMs });
+    this.cache.set(key, { value, expiresAt: this.now() + this.cacheTtlMs });
   }
 }

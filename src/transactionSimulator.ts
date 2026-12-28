@@ -434,7 +434,7 @@ export class TransactionSimulator {
     request: SimulationRequest,
     simulateFn?: (txXdr: string) => Promise<unknown>
   ): Promise<SimulationReport> {
-    if (!request.txXdr || typeof request.txXdr !== "string") {
+    if (typeof request.txXdr !== "string" || !request.txXdr.trim()) {
       return this.createInvalidReport("Invalid transaction: txXdr must be a non-empty string.");
     }
 
@@ -484,7 +484,7 @@ export class TransactionSimulator {
   async simulate(input: SimulationRequest | string): Promise<SimulationReport> {
     const request: SimulationRequest = typeof input === "string" ? { txXdr: input } : input;
 
-    if (!request.txXdr || typeof request.txXdr !== "string") {
+    if (typeof request.txXdr !== "string" || !request.txXdr.trim()) {
       return this.createInvalidReport("Invalid transaction: txXdr must be a non-empty string.");
     }
 
@@ -745,6 +745,7 @@ export class TransactionSimulator {
     if (
       lower.includes("insufficient_balance") ||
       lower.includes("underfunded") ||
+      lower.includes("insufficient funds") ||
       lower.includes("not enough balance") ||
       lower.includes("tx_insufficient_fee") ||
       lower.includes("insufficient balance")

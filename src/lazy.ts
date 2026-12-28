@@ -10,6 +10,8 @@
 
 export type LazyState = 'pending' | 'evaluating' | 'evaluated' | 'failed';
 
+export type LazyOperation = 'map' | 'chain';
+
 export interface LazyStats {
   /** Number of times the underlying computation actually ran. */
   evaluations: number;
@@ -33,6 +35,7 @@ export class Lazy<T> {
   private evaluations = 0;
   private forces = 0;
   private cacheHits = 0;
+  private history: readonly LazyOperation[] = [];
 
   constructor(thunk: () => T) {
     if (typeof thunk !== 'function') {
@@ -79,23 +82,33 @@ export class Lazy<T> {
   }
 
   /** True once the value has been successfully evaluated. */
-  get isEvaluated(): boolean {
+  isEvaluated(): boolean {
     return this.state === 'evaluated';
   }
 
   /** Compose by transforming the eventual value. */
   map<U>(fn: (value: T) => U): Lazy<U> {
-    return new Lazy<U>(() => fn(this.force()));
+    return this.derive('map', new Lazy<U>(() => fn(this.force())));
   }
 
   /** Compose by chaining into another lazy computation. */
   chain<U>(fn: (value: T) => Lazy<U>): Lazy<U> {
-    return new Lazy<U>(() => fn(this.force()).force());
+    return this.derive('chain', new Lazy<U>(() => fn(this.force()).force()));
   }
 
   /** Alias for `chain` (monadic bind). */
   flatMap<U>(fn: (value: T) => Lazy<U>): Lazy<U> {
     return this.chain(fn);
+  }
+
+  /** The `map`/`chain` steps that built this value, oldest first. */
+  operations(): LazyOperation[] {
+    return [...this.history];
+  }
+
+  private derive<U>(operation: LazyOperation, next: Lazy<U>): Lazy<U> {
+    next.history = [...this.history, operation];
+    return next;
   }
 
   /** Snapshot of evaluation/caching statistics. */

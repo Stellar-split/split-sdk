@@ -472,7 +472,11 @@ export class WebhookClient {
         }
       };
 
-      const { retries } = await this.executeWithRetry(() => dispatch(0));
+      // Each attempt walks the chain afresh, so the re-entry guard resets too.
+      const { retries } = await this.executeWithRetry(() => {
+        index = -1;
+        return dispatch(0);
+      });
 
       this.stats.processed++;
 

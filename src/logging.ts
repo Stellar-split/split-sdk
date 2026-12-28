@@ -107,7 +107,7 @@ export class Logger {
   private readonly minLevel: LogLevel;
   private readonly context: Record<string, unknown>;
   private readonly sink?: (entry: LogEntry) => void;
-  private readonly aggregator: LogAggregator;
+  private aggregator: LogAggregator;
 
   constructor(options: LoggerOptions = {}) {
     this.minLevel = options.minLevel ?? 'info';
@@ -116,12 +116,15 @@ export class Logger {
     this.aggregator = new LogAggregator(options.bufferSize);
   }
 
+  /** A logger with extra bound context that writes to the same aggregator. */
   withContext(context: Record<string, unknown>): Logger {
-    return new Logger({
+    const child = new Logger({
       minLevel: this.minLevel,
       context: { ...this.context, ...context },
       sink: this.sink,
     });
+    child.aggregator = this.aggregator;
+    return child;
   }
 
   getAggregator(): LogAggregator {
