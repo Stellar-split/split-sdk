@@ -42,6 +42,7 @@ docs/api/
 # Fuzz output
 fuzz/corpus/
 fuzz/output/
+fuzz/crashes/
 
 # Misc
 .cache/
