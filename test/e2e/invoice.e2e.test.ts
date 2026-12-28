@@ -52,7 +52,10 @@ try {
   hasStellarCli = true;
 } catch {}
 
-const canRunE2E = hasStellarCli || existsSync(join(__dirname, ".env.e2e"));
+// A fresh deploy needs both the CLI and the contract wasm, which is not committed
+// here; a cached .env.e2e reuses an existing deployment instead.
+const hasWasm = existsSync(join(__dirname, "../../contract/stellar_split.wasm"));
+const canRunE2E = (hasStellarCli && hasWasm) || existsSync(join(__dirname, ".env.e2e"));
 
 // ---------------------------------------------------------------------------
 // Test suite

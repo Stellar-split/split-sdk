@@ -47,3 +47,6 @@ fuzz/crashes/
 # Misc
 .cache/
 *.tsbuildinfo
+
+# E2E deployment cache (holds testnet secret keys)
+test/e2e/.env.e2e
