@@ -145,7 +145,7 @@ export class RollbackCoordinator extends TypedEventEmitter<SplitRollbackEventMap
     if (expected.length !== checkpoint.legs.length) return false;
 
     return expected.every((leg, index) => {
-      const actual = checkpoint.legs[index];
+      const actual = checkpoint.legs[index]!;
       return (
         actual.recipient === leg.recipient &&
         actual.amount === leg.amount &&

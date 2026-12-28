@@ -138,7 +138,7 @@ function extractAccountId(key: string): string {
   const match = /"id":("(?:[^"\\]|\\.)*")/.exec(key);
   if (!match) return key;
   try {
-    return JSON.parse(match[1]) as string;
+    return JSON.parse(match[1] as string) as string;
   } catch {
     return key;
   }

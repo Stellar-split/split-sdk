@@ -12,7 +12,7 @@ interface Registration<T = unknown> {
 }
 
 export class DIContainer {
-  private registrations = new Map<string, Registration>();
+  protected registrations = new Map<string, Registration>();
   private resolutions = new Map<string, number>();
   private resolving: string[] = [];
 

@@ -448,7 +448,7 @@ function extractCode(error: SdkErrorCode | string | Error): SdkErrorCode | null 
     raw = String(error.code);
   } else if (error && typeof (error as { code?: unknown }).code === "string") {
     // Plain errors tagged with a code (e.g. `Object.assign(new Error(), { code })`).
-    raw = (error as { code: string }).code;
+    raw = (error as unknown as { code: string }).code;
   } else {
     return null;
   }
@@ -505,7 +505,7 @@ export function getRecoveryPlan(error: SdkErrorCode | string | Error): RecoveryP
 }
 
 /** Options for {@link executeWithRecovery}. */
-export interface RecoveryRunOptions {
+export interface RecoveryRunOptions<T = unknown> {
   /** Code assumed for thrown errors that do not carry one. */
   code?: SdkErrorCode;
   /** Abort signal checked before each retry. */
@@ -553,7 +553,7 @@ export interface RecoveryHooks {
 }
 
 /** Options for {@link runWithRecovery}. */
-export interface RecoveryRunnerOptions extends RecoveryHooks, BackoffOptions {
+export interface RecoveryRunnerOptions<T = unknown> extends RecoveryHooks, BackoffOptions {
   /** Code assumed for thrown errors that do not carry one. */
   code?: SdkErrorCode;
   /** Abort signal checked before each attempt and during backoff. */
@@ -684,7 +684,7 @@ function computeBackoff(
  */
 export async function runWithRecovery<T>(
   op: () => Promise<T>,
-  options: RecoveryRunnerOptions = {},
+  options: RecoveryRunnerOptions<T> = {},
 ): Promise<T> {
   const sleep = options.sleep ?? defaultSleep;
   const random = options.random ?? Math.random;
@@ -770,7 +770,7 @@ export async function runWithRecovery<T>(
  */
 export async function executeWithRecovery<T>(
   op: () => Promise<T>,
-  options: RecoveryRunOptions = {},
+  options: RecoveryRunOptions<T> = {},
 ): Promise<T> {
   return runWithRecovery(op, {
     code: options.code,
@@ -798,7 +798,7 @@ export class ErrorRecoveryRunner {
   async run<T>(op: () => Promise<T>): Promise<T> {
     const before = getRecoveryStats();
     try {
-      return await runWithRecovery(op, this.options);
+      return await runWithRecovery(op, this.options as RecoveryRunnerOptions<T>);
     } finally {
       this.mergeDelta(before, getRecoveryStats());
     }

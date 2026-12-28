@@ -194,7 +194,7 @@ export async function mapWithConcurrency<T, R>(
     while (true) {
       const index = next++;
       if (index >= items.length) return;
-      results[index] = await worker(items[index], index);
+      results[index] = await worker(items[index] as T, index);
     }
   });
 

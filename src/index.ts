@@ -1467,7 +1467,7 @@ export { TokenAnalyticsDashboard } from "./tokenAnalytics.js";
 export type { TokenMetricSample, TokenMetricSummary, ChartPoint, TokenAnalyticsOptions } from "./tokenAnalytics.js";
 
 export { SdkPluginManager } from "./sdkPlugins.js";
-export type { SdkPlugin, PluginHookName, PluginHookHandler } from "./sdkPlugins.js";
+export type { SdkPlugin as ManagedSdkPlugin, PluginHookName, PluginHookHandler } from "./sdkPlugins.js";
 
 export { Tag, MethodTag, Logged, getClassTags, getMethodTags } from "./sdkDecorators.js";
 

@@ -108,7 +108,7 @@ function interpolateValue(value: unknown, params: Record<string, unknown>): unkn
 function collectPlaceholders(value: unknown, acc: Set<string>): void {
   if (typeof value === "string") {
     for (const match of value.matchAll(PLACEHOLDER_RE)) {
-      acc.add(match[1]);
+      acc.add(match[1] as string);
     }
   } else if (Array.isArray(value)) {
     for (const item of value) collectPlaceholders(item, acc);
@@ -179,7 +179,7 @@ export function listOperationTemplates(query: SelectOperationTemplateQuery = {})
 /** Selects the first template matching the query, or null. */
 export function selectOperationTemplate(query: SelectOperationTemplateQuery): OperationTemplate | null {
   const matches = listOperationTemplates(query);
-  return matches.length > 0 ? matches[0] : null;
+  return matches[0] ?? null;
 }
 
 /** Applies a customization patch to an existing template. */
