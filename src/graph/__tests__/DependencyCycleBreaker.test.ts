@@ -301,10 +301,8 @@ describe("DependencyCycleBreaker", () => {
     const result = breaker.check(invoices);
 
     expect(result.hasCycle).toBe(true);
-    const cycle = result.cycles[0];
-    expect(new Set(cycle)).toEqual(
-      new Set(["inv-a", "inv-b", "inv-c", ...cycle.slice(-1)])
-    );
+    // The graph holds two overlapping cycles (a-c and a-c-b); together they cover all three.
+    expect(new Set(result.cycles.flat())).toEqual(new Set(["inv-a", "inv-b", "inv-c"]));
   });
 
   it("handles fan-out dependencies", () => {

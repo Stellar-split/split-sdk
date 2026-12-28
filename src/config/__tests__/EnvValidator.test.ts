@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 type EnvVarType = 'string' | 'url' | 'publicKey' | 'boolean' | 'positiveInt';
 
@@ -137,7 +137,7 @@ describe('EnvValidator', () => {
       required: true,
       type: 'publicKey',
       description: 'Split contract public key',
-      exampleValue: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E',
+      exampleValue: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA',
     },
     OPTIONAL_SETTING: {
       required: false,
@@ -148,14 +148,14 @@ describe('EnvValidator', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('should pass when all required variables are valid', () => {
     const env = {
       STELLAR_RPC_URL: 'https://soroban-testnet.stellar.org',
       STELLAR_NETWORK: 'testnet',
-      SPLIT_CONTRACT_ID: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E',
+      SPLIT_CONTRACT_ID: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA',
     };
 
     expect(() => EnvValidator.validate(baseSchema, env)).not.toThrow();
@@ -164,7 +164,7 @@ describe('EnvValidator', () => {
   it('should throw ConfigurationError with error for missing required variable', () => {
     const env = {
       STELLAR_NETWORK: 'testnet',
-      SPLIT_CONTRACT_ID: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E',
+      SPLIT_CONTRACT_ID: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA',
     };
 
     try {
@@ -204,7 +204,7 @@ describe('EnvValidator', () => {
     const env = {
       STELLAR_RPC_URL: 'not-a-url',
       STELLAR_NETWORK: 'testnet',
-      SPLIT_CONTRACT_ID: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E',
+      SPLIT_CONTRACT_ID: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA',
     };
 
     try {
@@ -242,7 +242,7 @@ describe('EnvValidator', () => {
     const env = {
       STELLAR_RPC_URL: 'https://soroban-testnet.stellar.org',
       STELLAR_NETWORK: 'testnet',
-      SPLIT_CONTRACT_ID: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E_INVALID',
+      SPLIT_CONTRACT_ID: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA_INVALID',
     };
 
     try {
@@ -260,7 +260,7 @@ describe('EnvValidator', () => {
     const env = {
       STELLAR_RPC_URL: 'https://soroban-testnet.stellar.org',
       STELLAR_NETWORK: 'testnet',
-      SPLIT_CONTRACT_ID: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E',
+      SPLIT_CONTRACT_ID: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA',
       // OPTIONAL_SETTING is not provided
     };
 

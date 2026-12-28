@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildSponsoredOnboarding, MissingSponsorAccountError } from "../sponsorship.js";
-import { Operation } from "@stellar/stellar-sdk";
+import { Horizon, Keypair, Operation } from "@stellar/stellar-sdk";
 
 describe("account sponsorship", () => {
-  const sponsor = "GASponsor";
-  const account = "GAAccount";
+  const sponsor = Keypair.random().publicKey();
+  const account = Keypair.random().publicKey();
   const config = { rpcUrl: "https://rpc.test", networkPassphrase: "Test SDF Network ; September 2015", contractId: "CContract", sponsorAccount: sponsor };
 
   it("wraps sponsored operations in begin and end sponsorship operations", async () => {
@@ -22,7 +22,7 @@ describe("account sponsorship", () => {
 
   it("checks a sponsor's reserve before building when Horizon is configured", async () => {
     const loadAccount = vi.fn().mockResolvedValue({ balances: [{ asset_type: "native", balance: "1.0000000" }] });
-    vi.spyOn((await import("@stellar/stellar-sdk")).Horizon, "Server").mockImplementation(() => ({ loadAccount } as never));
+    vi.spyOn(Horizon.Server.prototype, "loadAccount").mockImplementation(loadAccount);
     await expect(buildSponsoredOnboarding(sponsor, account, [Operation.createAccount({ destination: account, startingBalance: "1" })], {
       ...config, horizonUrl: "https://horizon.test",
     })).rejects.toMatchObject({ name: "InsufficientReserveError", availableStroops: 10_000_000n, requiredStroops: 15_000_000n });

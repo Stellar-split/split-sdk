@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 describe("biometric authentication device integration", () => {
   it("reports unavailable when the device has no credentials API", () => {
-    expect((globalThis.navigator as Navigator & { credentials?: Credentials }).credentials).toBeDefined();
+    expect((globalThis.navigator as Navigator & { credentials?: Credentials }).credentials).toBeUndefined();
   });
 
   it("requests a biometric credential with the supplied challenge", async () => {

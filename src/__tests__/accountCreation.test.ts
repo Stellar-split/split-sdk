@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { OfflineTransactionBuilder } from "../offlineTransaction.js";
-import { Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 
 const sourceAddress = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
-const destination = "GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBV2";
+const destination = Keypair.random().publicKey();
 
 describe("account creation and initialization", () => {
   it("builds a create account transaction with the requested starting balance", () => {
@@ -19,7 +19,7 @@ describe("account creation and initialization", () => {
 
     expect(operation?.type).toBe("createAccount");
     expect(operation?.destination).toBe(destination);
-    expect(operation?.startingBalance).toBe("5");
+    expect(operation?.startingBalance).toBe("5.0000000");
   });
 
   it("validates the account state before building an initialized account transaction", () => {

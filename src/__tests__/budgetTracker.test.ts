@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { BudgetTracker } from '../budgetTracker';
 
 describe('BudgetTracker', () => {
@@ -12,7 +13,7 @@ describe('BudgetTracker', () => {
 
   it('emits a warning when spend approaches the limit', () => {
     const tracker = new BudgetTracker({ limit: 100, warnThreshold: 0.8 });
-    const listener = jest.fn();
+    const listener = vi.fn();
     tracker.on('warning', listener);
 
     tracker.track(79);
@@ -30,7 +31,7 @@ describe('BudgetTracker', () => {
 
   it('emits the warning only once', () => {
     const tracker = new BudgetTracker({ limit: 100 });
-    const listener = jest.fn();
+    const listener = vi.fn();
     tracker.on('warning', listener);
 
     tracker.track(85);
@@ -40,7 +41,7 @@ describe('BudgetTracker', () => {
 
   it('emits limit-reached when spend meets or exceeds the limit', () => {
     const tracker = new BudgetTracker({ limit: 100 });
-    const listener = jest.fn();
+    const listener = vi.fn();
     tracker.on('limit-reached', listener);
 
     tracker.track(100);
@@ -56,7 +57,7 @@ describe('BudgetTracker', () => {
 
   it('emits limit-reached only once and clamps remaining at zero', () => {
     const tracker = new BudgetTracker({ limit: 100 });
-    const listener = jest.fn();
+    const listener = vi.fn();
     tracker.on('limit-reached', listener);
 
     tracker.track(120);
@@ -67,7 +68,7 @@ describe('BudgetTracker', () => {
 
   it('supports unsubscribing from events', () => {
     const tracker = new BudgetTracker({ limit: 100 });
-    const listener = jest.fn();
+    const listener = vi.fn();
     const unsubscribe = tracker.on('warning', listener);
 
     unsubscribe();

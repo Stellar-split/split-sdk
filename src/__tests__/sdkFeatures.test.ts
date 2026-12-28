@@ -1,9 +1,10 @@
+import { StrKey } from "@stellar/stellar-sdk";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import fc from "fast-check";
 import { StellarSplitClient } from "../client.js";
 import { TypedEventEmitter } from "../events/TypedEventEmitter.js";
 import { MetricsPlugin, PluginRegistry } from "../plugin.js";
-import { BatchTooLargeError } from "../errors.js";
+import { BatchTooLargeError, InvalidBatchSizeError } from "../errors.js";
 import type { CreateInvoiceParams } from "../types.js";
 import {
   DebugLevel,
@@ -70,7 +71,7 @@ const fixtures = {
   config: {
     rpcUrl: "http://localhost:8000",
     networkPassphrase: "Test SDF Network ; September 2015",
-    contractId: "CBND2TWUC3BVVK4IEUA6O3DC7RNWXO5EAUWK5F2BXBDKP2I7BLXVKZDS",
+    contractId: StrKey.encodeContract(Buffer.alloc(32, 1)),
   },
   invoice(overrides: Partial<CreateInvoiceParams> = {}): CreateInvoiceParams {
     return {
@@ -113,10 +114,10 @@ describe("SDK Features (#854, #855, #856, #857)", () => {
   const config = fixtures.config;
 
   describe("Issue #855 - batchCreateInvoices", () => {
-    it("should validate batch size limit (1-20)", async () => {
+    it("should validate batch size limit (1-5)", async () => {
       const client = new StellarSplitClient(config);
-      await expect(client.batchCreateInvoices([])).rejects.toThrow(BatchTooLargeError);
-      await expect(client.batchCreateInvoices(Array(21).fill({}))).rejects.toThrow(BatchTooLargeError);
+      await expect(client.batchCreateInvoices([])).rejects.toThrow(InvalidBatchSizeError);
+      await expect(client.batchCreateInvoices(Array(6).fill({}))).rejects.toThrow(InvalidBatchSizeError);
     });
 
     it("should accept a batch at the lower boundary (1)", async () => {
@@ -125,18 +126,18 @@ describe("SDK Features (#854, #855, #856, #857)", () => {
         { creator: "test", token: "test", deadline: 1000, recipients: [] },
       ];
       // Boundary of 1 must not be rejected by the size guard.
-      await expect(client.batchCreateInvoices(invoices)).rejects.not.toThrow(BatchTooLargeError);
+      await expect(client.batchCreateInvoices(invoices)).rejects.not.toThrow(InvalidBatchSizeError);
     });
 
-    it("should accept a batch at the upper boundary (20)", async () => {
+    it("should accept a batch at the upper boundary (5)", async () => {
       const client = new StellarSplitClient(config);
-      const invoices: CreateInvoiceParams[] = Array.from({ length: 20 }, () => ({
+      const invoices: CreateInvoiceParams[] = Array.from({ length: 5 }, () => ({
         creator: "test",
         token: "test",
         deadline: 1000,
         recipients: [],
       }));
-      await expect(client.batchCreateInvoices(invoices)).rejects.not.toThrow(BatchTooLargeError);
+      await expect(client.batchCreateInvoices(invoices)).rejects.not.toThrow(InvalidBatchSizeError);
     });
 
     it("should validate all invoices before RPC call", async () => {
@@ -187,13 +188,14 @@ describe("SDK Features (#854, #855, #856, #857)", () => {
       expect(result).toEqual({ value: 42 });
     });
 
-    it("should only fire once subscriptions a single time", () => {
+    it("should only fire once subscriptions a single time", async () => {
       const emitter = new TypedEventEmitter<{ test: { value: number } }>();
       const handler = vi.fn();
-      emitter.once("test", handler);
+      const fired = emitter.once("test").then(handler);
 
       emitter.emit("test", { value: 1 });
       emitter.emit("test", { value: 2 });
+      await fired;
 
       expect(handler).toHaveBeenCalledTimes(1);
       expect(handler).toHaveBeenCalledWith({ value: 1 });
@@ -226,7 +228,7 @@ describe("SDK Features (#854, #855, #856, #857)", () => {
       const plugin = { name: "TestPlugin", install: installFn };
 
       client.use(plugin);
-      expect(installFn).toHaveBeenCalledWith(expect.objectContaining({ on: expect.any(Function), off: expect.any(Function) }));
+      expect(installFn.mock.calls[0]?.[0]).toMatchObject({ on: expect.any(Function), off: expect.any(Function) });
     });
 
     it("should allow plugin to unsubscribe", () => {

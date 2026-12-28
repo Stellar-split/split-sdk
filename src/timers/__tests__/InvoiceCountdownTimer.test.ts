@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 interface TickEvent {
   remainingMs: number;
@@ -183,15 +183,15 @@ describe('InvoiceCountdownTimer', () => {
   let now: number;
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     now = Math.floor(Date.now() / 1000);
     mockRpcServer = {
-      getLatestLedger: jest.fn().mockResolvedValue({ closeTime: now * 1000 }),
+      getLatestLedger: vi.fn().mockResolvedValue({ closeTime: now * 1000 }),
     };
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('should create timer with deadline', () => {
@@ -204,11 +204,11 @@ describe('InvoiceCountdownTimer', () => {
   it('should emit tick events with correct structure', async () => {
     const deadlineUnixSecs = now + 3600;
     const timer = new InvoiceCountdownTimer(deadlineUnixSecs, mockRpcServer);
-    const tickHandler = jest.fn();
+    const tickHandler = vi.fn();
     timer.on('tick', tickHandler);
 
-    jest.advanceTimersByTime(1000);
-    await jest.runAllTimersAsync();
+    vi.advanceTimersByTime(1000);
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(tickHandler).toHaveBeenCalled();
     const tickEvent = tickHandler.mock.calls[0][0] as TickEvent;
@@ -226,29 +226,29 @@ describe('InvoiceCountdownTimer', () => {
     const beforeSync = timer.getRemainingMs();
 
     // Simulate 5 second skew
-    jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 5000);
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5000);
 
     // Trigger sync
-    jest.advanceTimersByTime(30000);
-    await jest.runAllTimersAsync();
+    vi.advanceTimersByTime(30000);
+    await vi.advanceTimersByTimeAsync(0);
 
     const afterSync = timer.getRemainingMs();
 
     // After sync, the skew should be corrected
     expect(Math.abs(beforeSync - afterSync)).toBeLessThan(1000);
 
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     timer.stop();
   });
 
   it('should emit inSync true on sync completion', async () => {
     const deadlineUnixSecs = now + 3600;
     const timer = new InvoiceCountdownTimer(deadlineUnixSecs, mockRpcServer);
-    const tickHandler = jest.fn();
+    const tickHandler = vi.fn();
     timer.on('tick', tickHandler);
 
-    jest.advanceTimersByTime(30000);
-    await jest.runAllTimersAsync();
+    vi.advanceTimersByTime(30000);
+    await vi.advanceTimersByTimeAsync(0);
 
     const syncedTicks = tickHandler.mock.calls.filter((call) => call[0].inSync === true);
     expect(syncedTicks.length).toBeGreaterThan(0);
@@ -259,11 +259,11 @@ describe('InvoiceCountdownTimer', () => {
   it('should fire deadline:expired when remainingMs reaches 0', async () => {
     const deadlineUnixSecs = now + 1;
     const timer = new InvoiceCountdownTimer(deadlineUnixSecs, mockRpcServer);
-    const expiredHandler = jest.fn();
+    const expiredHandler = vi.fn();
     timer.on('deadline:expired', expiredHandler);
 
-    jest.advanceTimersByTime(2000);
-    await jest.runAllTimersAsync();
+    vi.advanceTimersByTime(2000);
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(expiredHandler).toHaveBeenCalled();
     timer.stop();
@@ -272,16 +272,16 @@ describe('InvoiceCountdownTimer', () => {
   it('should stop ticking after deadline expires', async () => {
     const deadlineUnixSecs = now + 1;
     const timer = new InvoiceCountdownTimer(deadlineUnixSecs, mockRpcServer);
-    const tickHandler = jest.fn();
+    const tickHandler = vi.fn();
     timer.on('tick', tickHandler);
 
-    jest.advanceTimersByTime(2000);
-    await jest.runAllTimersAsync();
+    vi.advanceTimersByTime(2000);
+    await vi.advanceTimersByTimeAsync(0);
 
     const tickCountBefore = tickHandler.mock.calls.length;
 
-    jest.advanceTimersByTime(5000);
-    await jest.runAllTimersAsync();
+    vi.advanceTimersByTime(5000);
+    await vi.advanceTimersByTimeAsync(0);
 
     const tickCountAfter = tickHandler.mock.calls.length;
     expect(tickCountAfter).toBe(tickCountBefore);
@@ -293,7 +293,7 @@ describe('InvoiceCountdownTimer', () => {
     const deadlineUnixSecs = now + 3600;
     const timer = new InvoiceCountdownTimer(deadlineUnixSecs, mockRpcServer);
 
-    const syncSpy = jest.spyOn(mockRpcServer, 'getLatestLedger');
+    const syncSpy = vi.spyOn(mockRpcServer, 'getLatestLedger');
 
     // Simulate hiding tab
     if (typeof document !== 'undefined') {
@@ -302,8 +302,8 @@ describe('InvoiceCountdownTimer', () => {
     }
 
     const callsBeforeHide = syncSpy.mock.calls.length;
-    jest.advanceTimersByTime(30000);
-    await jest.runAllTimersAsync();
+    vi.advanceTimersByTime(30000);
+    await vi.advanceTimersByTimeAsync(0);
 
     const callsAfterHide = syncSpy.mock.calls.length;
     expect(callsAfterHide).toBe(callsBeforeHide);
@@ -321,7 +321,7 @@ describe('InvoiceCountdownTimer', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     }
 
-    const syncSpy = jest.spyOn(mockRpcServer, 'getLatestLedger');
+    const syncSpy = vi.spyOn(mockRpcServer, 'getLatestLedger');
     const callsBeforeVisible = syncSpy.mock.calls.length;
 
     // Make visible again
@@ -330,8 +330,8 @@ describe('InvoiceCountdownTimer', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     }
 
-    jest.advanceTimersByTime(100);
-    await jest.runAllTimersAsync();
+    vi.advanceTimersByTime(100);
+    await vi.advanceTimersByTimeAsync(0);
 
     const callsAfterVisible = syncSpy.mock.calls.length;
     expect(callsAfterVisible).toBeGreaterThan(callsBeforeVisible);
@@ -349,7 +349,7 @@ describe('InvoiceCountdownTimer', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     }
 
-    const syncSpy = jest.spyOn(mockRpcServer, 'getLatestLedger');
+    const syncSpy = vi.spyOn(mockRpcServer, 'getLatestLedger');
     syncSpy.mockClear();
 
     // Make visible
@@ -358,8 +358,8 @@ describe('InvoiceCountdownTimer', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     }
 
-    jest.advanceTimersByTime(100);
-    await jest.runAllTimersAsync();
+    vi.advanceTimersByTime(100);
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(syncSpy).toHaveBeenCalled();
     timer.stop();
@@ -381,15 +381,15 @@ describe('InvoiceCountdownTimer', () => {
   it('should handle missing RPC calls gracefully', async () => {
     const deadlineUnixSecs = now + 3600;
     const failingRpc = {
-      getLatestLedger: jest.fn().mockRejectedValue(new Error('RPC failed')),
+      getLatestLedger: vi.fn().mockRejectedValue(new Error('RPC failed')),
     };
 
     const timer = new InvoiceCountdownTimer(deadlineUnixSecs, failingRpc);
-    const tickHandler = jest.fn();
+    const tickHandler = vi.fn();
     timer.on('tick', tickHandler);
 
-    jest.advanceTimersByTime(1000);
-    await jest.runAllTimersAsync();
+    vi.advanceTimersByTime(1000);
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(tickHandler).toHaveBeenCalled();
     timer.stop();
@@ -398,12 +398,12 @@ describe('InvoiceCountdownTimer', () => {
   it('should emit tick every configured interval', async () => {
     const deadlineUnixSecs = now + 3600;
     const timer = new InvoiceCountdownTimer(deadlineUnixSecs, mockRpcServer);
-    const tickHandler = jest.fn();
+    const tickHandler = vi.fn();
     timer.on('tick', tickHandler);
 
     // Advance by 5 seconds
-    jest.advanceTimersByTime(5000);
-    await jest.runAllTimersAsync();
+    vi.advanceTimersByTime(5000);
+    await vi.advanceTimersByTimeAsync(0);
 
     const tickCount = tickHandler.mock.calls.length;
     expect(tickCount).toBeGreaterThanOrEqual(4); // At least 4-5 ticks in 5 seconds
@@ -414,15 +414,15 @@ describe('InvoiceCountdownTimer', () => {
   it('should reflect drift correction immediately after sync', async () => {
     const deadlineUnixSecs = now + 3600;
     const timer = new InvoiceCountdownTimer(deadlineUnixSecs, mockRpcServer);
-    const tickHandler = jest.fn();
+    const tickHandler = vi.fn();
     timer.on('tick', tickHandler);
 
     // Manually advance time beyond what RPC reports
-    jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 3000);
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 3000);
 
     // Trigger sync
-    jest.advanceTimersByTime(30000);
-    await jest.runAllTimersAsync();
+    vi.advanceTimersByTime(30000);
+    await vi.advanceTimersByTimeAsync(0);
 
     const tickEvents = tickHandler.mock.calls.map((call) => call[0] as TickEvent);
     const syncedEvent = tickEvents.find((e) => e.inSync);
@@ -430,7 +430,7 @@ describe('InvoiceCountdownTimer', () => {
     expect(syncedEvent).toBeDefined();
     expect(syncedEvent?.driftCorrectedMs).toBeLessThan(deadlineUnixSecs * 1000 + 1000);
 
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     timer.stop();
   });
 
@@ -438,7 +438,7 @@ describe('InvoiceCountdownTimer', () => {
     const deadlineUnixSecs = now + 3600;
     const timer = new InvoiceCountdownTimer(deadlineUnixSecs, mockRpcServer);
 
-    const syncSpy = jest.spyOn(mockRpcServer, 'getLatestLedger');
+    const syncSpy = vi.spyOn(mockRpcServer, 'getLatestLedger');
     syncSpy.mockClear();
 
     // Simulate tab going to background
@@ -447,8 +447,8 @@ describe('InvoiceCountdownTimer', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     }
 
-    jest.advanceTimersByTime(60000);
-    await jest.runAllTimersAsync();
+    vi.advanceTimersByTime(60000);
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(syncSpy).not.toHaveBeenCalled();
     timer.stop();

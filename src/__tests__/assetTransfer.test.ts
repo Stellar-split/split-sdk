@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { Keypair, xdr } from "@stellar/stellar-sdk";
+import { Keypair, StrKey, xdr } from "@stellar/stellar-sdk";
 import { Sep41Adapter } from "../sep41Adapter.js";
 
-const token = Keypair.random().publicKey();
+const token = StrKey.encodeContract(Keypair.random().rawPublicKey());
 const sender = Keypair.random().publicKey();
 const recipient = Keypair.random().publicKey();
 

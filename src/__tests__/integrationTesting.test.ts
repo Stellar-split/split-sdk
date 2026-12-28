@@ -13,7 +13,7 @@ describe("integration testing support (#1439)", () => {
   it("sets up and tears down the integration harness", async () => {
     harness = new IntegrationTestHarness();
 
-    await expect(harness.fundTestWallet("GUNKNOWN", 1n)).rejects.toThrow("not initialized");
+    await expect(harness.fundTestWallet("GUNKNOWN", 1n)).rejects.toThrow("not set up");
     await harness.setup();
     await expect(harness.fundTestWallet("GUNKNOWN", 1n)).rejects.toThrow("Unknown test wallet");
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { ConfigManager, deepMerge } from "../configManager.js";
-import { CsrfProtection } from "../csrf.js";
+import { CsrfProtection, CsrfTokenManager } from "../csrf.js";
 
 describe("ConfigManager", () => {
   it("deep merges", () => {
@@ -26,37 +26,35 @@ describe("ConfigManager", () => {
 });
 
 describe("CsrfProtection", () => {
-  it("issues secure tokens and validates them strictly", () => {
+  it("accepts its own signed tokens and rejects missing or forged ones", () => {
     const csrf = new CsrfProtection();
-    const token = csrf.issueToken();
+    const token = csrf.generateToken();
     expect(token.length).toBeGreaterThanOrEqual(32);
-    expect(csrf.validateToken(token)).toBe(true);
-    expect(csrf.validateToken("bogus")).toBe(false);
-    expect(csrf.validateToken(undefined)).toBe(false);
+    expect(csrf.validateRequest({ headers: { "x-csrf-token": token } }).valid).toBe(true);
+    expect(csrf.validateRequest({ headers: { "x-csrf-token": "bogus" } }).valid).toBe(false);
+    expect(csrf.validateRequest({ headers: {} })).toEqual({ valid: false, reason: "missing_token" });
   });
 
-  it("rejects reused tokens after consumption", () => {
+  it("issues a different token on refresh", () => {
     const csrf = new CsrfProtection();
-    const token = csrf.issueToken();
-    expect(csrf.validateToken(token, { consume: true })).toBe(true);
-    expect(csrf.validateToken(token)).toBe(false);
+    const first = csrf.generateToken();
+    expect(csrf.refreshToken(first)).not.toBe(first);
+  });
+});
+
+describe("CsrfTokenManager", () => {
+  it("rejects a token reused after consumption", () => {
+    const csrf = new CsrfTokenManager();
+    const token = csrf.issueToken("session");
+    expect(csrf.validateToken("session", token, { consume: true })).toBe(true);
+    expect(csrf.validateToken("session", token)).toBe(false);
   });
 
-  it("refreshes tokens and tracks state", () => {
-    const csrf = new CsrfProtection();
-    const first = csrf.issueToken();
-    const refreshed = csrf.refreshToken(first);
-    expect(refreshed).not.toBe(first);
-    expect(csrf.validateToken(refreshed)).toBe(true);
-    expect(csrf.validateToken(first)).toBe(false);
-    expect(csrf.getStats().issued).toBe(2);
-  });
-
-  it("protects state-changing requests only", () => {
-    const csrf = new CsrfProtection();
-    const token = csrf.issueToken();
-    expect(csrf.protectRequest("GET", {})).toBe(true);
-    expect(csrf.protectRequest("POST", {})).toBe(false);
-    expect(csrf.protectRequest("POST", { "x-csrf-token": token })).toBe(true);
+  it("invalidates the previous token on rotation", () => {
+    const csrf = new CsrfTokenManager();
+    const first = csrf.issueToken("session");
+    const rotated = csrf.rotateToken("session");
+    expect(csrf.validateToken("session", rotated)).toBe(true);
+    expect(csrf.validateToken("session", first)).toBe(false);
   });
 });

@@ -17,7 +17,7 @@ describe("SecureKeyStore key management", () => {
   it("derives different keys for different salts", async () => {
     const first = await SecureKeyStore.deriveMasterKey("passphrase", Buffer.alloc(16, 1), 1000);
     const second = await SecureKeyStore.deriveMasterKey("passphrase", Buffer.alloc(16, 2), 1000);
-    expect(first.equals(second)).toBe(false);
+    expect(Buffer.from(first).equals(Buffer.from(second))).toBe(false);
   });
 
   it("stores encrypted data and retrieves the original secret", async () => {

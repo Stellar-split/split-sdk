@@ -1,4 +1,4 @@
-import { RequestDeduplicator, requestKey } from '../requestDeduplicator';
+import { RequestDeduplicator, buildRequestKey as requestKey } from '../sdk/requestDeduplicator';
 
 describe('requestKey', () => {
   it('produces stable keys regardless of param order', () => {
@@ -24,9 +24,9 @@ describe('RequestDeduplicator', () => {
     };
 
     const results = await Promise.all([
-      dedup.run({ method: 'GET', path: '/x' }, fn),
-      dedup.run({ method: 'GET', path: '/x' }, fn),
-      dedup.run({ method: 'GET', path: '/x' }, fn),
+      dedup.execute({ method: 'GET', path: '/x' }, fn),
+      dedup.execute({ method: 'GET', path: '/x' }, fn),
+      dedup.execute({ method: 'GET', path: '/x' }, fn),
     ]);
 
     expect(results).toEqual(['ok', 'ok', 'ok']);
@@ -44,8 +44,8 @@ describe('RequestDeduplicator', () => {
     };
 
     await Promise.all([
-      dedup.run({ method: 'GET', path: '/a' }, fn),
-      dedup.run({ method: 'GET', path: '/b' }, fn),
+      dedup.execute({ method: 'GET', path: '/a' }, fn),
+      dedup.execute({ method: 'GET', path: '/b' }, fn),
     ]);
 
     expect(calls).toBe(2);
@@ -60,14 +60,14 @@ describe('RequestDeduplicator', () => {
       return Promise.resolve(calls);
     };
 
-    expect(await dedup.run({ method: 'GET', path: '/c' }, fn)).toBe(1);
+    expect(await dedup.execute({ method: 'GET', path: '/c' }, fn)).toBe(1);
     clock = 50;
-    expect(await dedup.run({ method: 'GET', path: '/c' }, fn)).toBe(1);
+    expect(await dedup.execute({ method: 'GET', path: '/c' }, fn)).toBe(1);
     expect(calls).toBe(1);
     expect(dedup.getStats().cacheHits).toBe(1);
 
     clock = 200;
-    expect(await dedup.run({ method: 'GET', path: '/c' }, fn)).toBe(2);
+    expect(await dedup.execute({ method: 'GET', path: '/c' }, fn)).toBe(2);
     expect(calls).toBe(2);
   });
 
@@ -75,16 +75,16 @@ describe('RequestDeduplicator', () => {
     const dedup = new RequestDeduplicator({ timeoutMs: 10 });
     const fn = () => new Promise<string>((resolve) => setTimeout(() => resolve('late'), 100));
 
-    await expect(dedup.run({ method: 'GET', path: '/slow' }, fn)).rejects.toThrow(/timed out/);
+    await expect(dedup.execute({ method: 'GET', path: '/slow' }, fn)).rejects.toThrow(/timed out/);
     expect(dedup.getStats().timeouts).toBe(1);
   });
 
   it('clears in-flight tracking after completion', async () => {
-    const dedup = new RequestDeduplicator();
+    const dedup = new RequestDeduplicator({ cacheTtlMs: 0 });
     const fn = () => Promise.resolve('done');
 
-    await dedup.run({ method: 'GET', path: '/d' }, fn);
-    await dedup.run({ method: 'GET', path: '/d' }, fn);
+    await dedup.execute({ method: 'GET', path: '/d' }, fn);
+    await dedup.execute({ method: 'GET', path: '/d' }, fn);
 
     expect(dedup.getStats().executed).toBe(2);
   });

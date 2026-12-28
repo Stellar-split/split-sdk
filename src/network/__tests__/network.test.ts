@@ -3,10 +3,10 @@ import { NetworkPassphraseValidator } from "../NetworkPassphraseValidator";
 
 // Mock the SorobanRpc server
 vi.mock("@stellar/stellar-sdk", () => ({
-  SorobanRpc: {
+  rpc: {
     Server: vi.fn().mockImplementation(() => ({
       getNetwork: vi.fn().mockResolvedValue({
-        networkPassphrase: "Test SDF Network ; September 2015"
+        passphrase: "Test SDF Network ; September 2015"
       })
     }))
   }

@@ -53,9 +53,10 @@ class PerformanceProfiler {
     this.ringBuffer = new RingBuffer(depth);
   }
 
-  attach(client: any): void {
+  /** Returns the instrumented client; calls made through it are recorded. */
+  attach(client: any): any {
     if (this.proxiedClient !== null) {
-      return;
+      return this.proxiedClient;
     }
 
     this.originalClient = client;
@@ -82,6 +83,7 @@ class PerformanceProfiler {
     };
 
     this.proxiedClient = new Proxy(client, handler);
+    return this.proxiedClient;
   }
 
   private recordCall(
@@ -90,6 +92,8 @@ class PerformanceProfiler {
     durationMs: number,
     args: any[]
   ): void {
+    if (this.proxiedClient === null) return;
+
     const call: ProfiledCall = {
       method,
       startMs,
@@ -222,16 +226,17 @@ describe("PerformanceProfiler", () => {
   });
 
   it("attaches to a client and intercepts method calls", async () => {
-    profiler.attach(mockClient);
+    const spy = mockClient.methodA;
+    mockClient = profiler.attach(mockClient);
 
     const result = await mockClient.methodA();
 
     expect(result).toBe("resultA");
-    expect(mockClient.methodA).toHaveBeenCalled();
+    expect(spy).toHaveBeenCalled();
   });
 
   it("records method call metrics correctly", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     await mockClient.methodA();
     await mockClient.methodA();
@@ -246,7 +251,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("computes correct total and average times", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     await mockClient.methodA();
     await mockClient.methodA();
@@ -259,7 +264,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("computes percentile latencies", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     for (let i = 0; i < 100; i++) {
       await mockClient.methodA();
@@ -274,7 +279,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("exports flamegraph-compatible JSON", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     await mockClient.methodA();
     await mockClient.methodB();
@@ -289,7 +294,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("includes all called methods in flamegraph", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     await mockClient.methodA();
     await mockClient.methodB();
@@ -304,7 +309,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("detach stops profiling without losing buffered data", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     await mockClient.methodA();
     profiler.detach();
@@ -316,7 +321,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("calls after detach are not recorded", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     await mockClient.methodA();
     profiler.detach();
@@ -328,7 +333,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("handles method calls with arguments", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     mockClient.methodA = vi.fn(async (arg1: string, arg2: number) => {
       await new Promise((resolve) => setTimeout(resolve, 5));
@@ -343,7 +348,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("supports multiple method calls across 3+ methods", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     for (let i = 0; i < 100; i++) {
       await mockClient.methodA();
@@ -359,7 +364,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("tracks accumulated duration correctly", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     await mockClient.methodA();
     await mockClient.methodA();
@@ -372,7 +377,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("flamegraph includes method-level aggregation", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     await mockClient.methodA();
     await mockClient.methodA();
@@ -388,7 +393,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("handles errors in profiled methods", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     mockClient.methodA = vi.fn(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
@@ -407,7 +412,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("summarizes long string arguments", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     mockClient.methodA = vi.fn(async (longString: string) => {
       await new Promise((resolve) => setTimeout(resolve, 5));
@@ -424,7 +429,7 @@ describe("PerformanceProfiler", () => {
 
   it("ring buffer respects depth limit", async () => {
     const smallProfiler = new PerformanceProfiler(5);
-    smallProfiler.attach(mockClient);
+    mockClient = smallProfiler.attach(mockClient);
 
     for (let i = 0; i < 10; i++) {
       await mockClient.methodA();
@@ -438,7 +443,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("percentiles are ordered correctly", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     for (let i = 0; i < 100; i++) {
       await mockClient.methodA();
@@ -452,7 +457,7 @@ describe("PerformanceProfiler", () => {
   });
 
   it("export produces tree structure", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
 
     await mockClient.methodA();
     await mockClient.methodB();
@@ -470,11 +475,11 @@ describe("PerformanceProfiler", () => {
   });
 
   it("supports reattach after detach", async () => {
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
     await mockClient.methodA();
     profiler.detach();
 
-    profiler.attach(mockClient);
+    mockClient = profiler.attach(mockClient);
     await mockClient.methodB();
 
     const summary = profiler.summary();

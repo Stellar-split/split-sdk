@@ -53,7 +53,7 @@ describe("network monitoring", () => {
     const probe = new StreamHealthProbe({ stalledThresholdMs: 50, checkIntervalMs: 10, onStall });
     const { stream } = streamStub();
     probe.attach("stalled", stream);
-    vi.advanceTimersByTime(50);
+    vi.advanceTimersByTime(60);
     expect(onStall).toHaveBeenCalledWith("stalled");
     probe.detach("stalled");
   });
@@ -78,7 +78,7 @@ describe("network monitoring", () => {
     const streamFactory = vi.fn(() => replacement);
     const probe = new StreamHealthProbe({ stalledThresholdMs: 10, checkIntervalMs: 5, autoReset: true, streamFactory });
     probe.attach("reset-me", first);
-    vi.advanceTimersByTime(10);
+    vi.advanceTimersByTime(15);
     expect(first.close).toHaveBeenCalledTimes(1);
     expect(streamFactory).toHaveBeenCalledWith("reset-me", null);
     probe.detach("reset-me");

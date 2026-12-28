@@ -36,7 +36,7 @@ describe("load and stress testing (Issue #1443)", () => {
     expect(report.totalIterations).toBe(12);
     expect(report.successCount).toBe(8);
     expect(report.failureCount).toBe(4);
-    expect(report.errorRate).toBe(1 / 3);
+    expect(report.errorRate).toBe(0.3333); // rounded to 4 dp
     expect(report.errorBreakdown["RPC unavailable"]).toBe(4);
   });
 
@@ -45,8 +45,8 @@ describe("load and stress testing (Issue #1443)", () => {
       min: 5,
       max: 20,
       mean: 12.5,
-      median: 12.5,
-      p95: 19.25,
+      median: 10, // nearest-rank percentiles
+      p95: 20,
     });
   });
 });

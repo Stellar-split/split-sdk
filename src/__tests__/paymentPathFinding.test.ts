@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Asset, Horizon } from "@stellar/stellar-sdk";
+import { Asset, Horizon, Keypair, Operation } from "@stellar/stellar-sdk";
 import { PathNotFoundError } from "../errors.js";
 import { PathRouter } from "../pathRouter.js";
 
 const native = Asset.native();
-const usd = new Asset("USD", "GISSUER");
+const dest = Keypair.random().publicKey();
+const usd = new Asset("USD", Keypair.random().publicKey());
 const record = (source: string, destination: string, path: unknown[] = []) => ({
   source_amount: source,
   destination_amount: destination,
@@ -38,12 +39,12 @@ describe("payment path finding", () => {
     const call = vi.fn()
       .mockResolvedValueOnce({ records: [] })
       .mockResolvedValueOnce({ records: [record("110", "205")] });
-    vi.spyOn(Horizon.Server.prototype, "strictSendPaths").mockReturnValue({ call } as any);
+    const paths = vi.spyOn(Horizon.Server.prototype, "strictSendPaths").mockReturnValue({ call } as any);
     const router = new PathRouter("https://horizon-testnet.stellar.org");
 
     const result = await router.findPath({ sourceAsset: native, destinationAsset: usd, threshold: 100n, fallbackSlippagePct: 10 });
     expect(call).toHaveBeenCalledTimes(2);
-    expect(call.mock.calls[1]?.[0]).toBe("110");
+    expect(paths.mock.calls[1]?.[1]).toBe("110");
     expect(result).toMatchObject({ sourceAmount: 110n, usedFallback: true });
   });
 
@@ -59,10 +60,10 @@ describe("payment path finding", () => {
 
   it("builds both Stellar path payment operation variants", () => {
     const router = new PathRouter("https://horizon-testnet.stellar.org");
-    const send = router.buildPathPaymentStrictSend(native, "10", "GDEST", usd, "9", []);
-    const receive = router.buildPathPaymentStrictReceive(native, "11", "GDEST", usd, "10", []);
+    const send = router.buildPathPaymentStrictSend(native, "10", dest, usd, "9", []);
+    const receive = router.buildPathPaymentStrictReceive(native, "11", dest, usd, "10", []);
 
-    expect(send.type).toBe("pathPaymentStrictSend");
-    expect(receive.type).toBe("pathPaymentStrictReceive");
+    expect(Operation.fromXDRObject(send).type).toBe("pathPaymentStrictSend");
+    expect(Operation.fromXDRObject(receive).type).toBe("pathPaymentStrictReceive");
   });
 });

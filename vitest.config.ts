@@ -5,7 +5,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./test/setup.ts'],
-    include: ['test/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
+    include: ['test/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
@@ -20,6 +20,8 @@ export default defineConfig({
       ],
     },
   },
+  // Lower standard decorators, which Node cannot run natively.
+  esbuild: { target: 'es2022' },
   resolve: {
     extensions: ['.ts', '.tsx', '.js', '.jsx'],
   },

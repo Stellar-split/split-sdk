@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 interface FundResult {
   accountId: string;
@@ -100,7 +100,7 @@ class TestnetFaucet {
   private generateKeypair(): Keypair {
     // Mocked in tests
     return {
-      publicKey: () => 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E',
+      publicKey: () => 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA',
       secret: () => 'SBKGJXIILM2OJVHUWUYJMXYQGTLJSDVF34TJ2VFKVVQKX7F5ASVDVPNX',
     };
   }
@@ -112,7 +112,7 @@ class TestnetFaucet {
 
 describe('TestnetFaucet', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('should create faucet instance for testnet', () => {
@@ -130,14 +130,14 @@ describe('TestnetFaucet', () => {
 
   it('should call Friendbot with correct URL format', async () => {
     const faucet = new TestnetFaucet('testnet');
-    const callFriendbotSpy = jest.spyOn(faucet as any, 'callFriendbot').mockResolvedValue({ ok: true, status: 200 });
-    const pollSpy = jest.spyOn(faucet as any, 'pollAccountFunded').mockResolvedValue({
-      accountId: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E',
+    const callFriendbotSpy = vi.spyOn(faucet as any, 'callFriendbot').mockResolvedValue({ ok: true, status: 200 });
+    const pollSpy = vi.spyOn(faucet as any, 'pollAccountFunded').mockResolvedValue({
+      accountId: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA',
       startingBalance: 10000,
       txHash: '0x123',
     });
 
-    const publicKey = 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E';
+    const publicKey = 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA';
     await faucet.fund(publicKey);
 
     expect(callFriendbotSpy).toHaveBeenCalledWith(publicKey);
@@ -146,7 +146,7 @@ describe('TestnetFaucet', () => {
   it('should retry on rate limit (HTTP 429)', async () => {
     const faucet = new TestnetFaucet('testnet');
     let attemptCount = 0;
-    jest.spyOn(faucet as any, 'callFriendbot').mockImplementation(async () => {
+    vi.spyOn(faucet as any, 'callFriendbot').mockImplementation(async () => {
       attemptCount++;
       if (attemptCount < 2) {
         return { ok: false, status: 429 };
@@ -154,15 +154,15 @@ describe('TestnetFaucet', () => {
       return { ok: true, status: 200 };
     });
 
-    jest.spyOn(faucet as any, 'pollAccountFunded').mockResolvedValue({
-      accountId: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E',
+    vi.spyOn(faucet as any, 'pollAccountFunded').mockResolvedValue({
+      accountId: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA',
       startingBalance: 10000,
       txHash: '0x123',
     });
 
-    jest.spyOn(faucet as any, 'delay').mockResolvedValue(undefined);
+    vi.spyOn(faucet as any, 'delay').mockResolvedValue(undefined);
 
-    const publicKey = 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E';
+    const publicKey = 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA';
     const result = await faucet.fund(publicKey);
 
     expect(result).toBeDefined();
@@ -171,10 +171,10 @@ describe('TestnetFaucet', () => {
 
   it('should poll until account is funded', async () => {
     const faucet = new TestnetFaucet('testnet');
-    jest.spyOn(faucet as any, 'callFriendbot').mockResolvedValue({ ok: true, status: 200 });
+    vi.spyOn(faucet as any, 'callFriendbot').mockResolvedValue({ ok: true, status: 200 });
 
     let pollAttempts = 0;
-    jest.spyOn(faucet as any, 'pollAccountFunded').mockImplementation(async (publicKey: string) => {
+    vi.spyOn(faucet as any, 'pollAccountFunded').mockImplementation(async (publicKey: string) => {
       pollAttempts++;
       return {
         accountId: publicKey,
@@ -183,7 +183,7 @@ describe('TestnetFaucet', () => {
       };
     });
 
-    const publicKey = 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E';
+    const publicKey = 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA';
     const result = await faucet.fund(publicKey);
 
     expect(result.startingBalance).toBeGreaterThanOrEqual(10000);
@@ -192,14 +192,14 @@ describe('TestnetFaucet', () => {
 
   it('should return FundResult with accountId, balance, and txHash', async () => {
     const faucet = new TestnetFaucet('testnet');
-    jest.spyOn(faucet as any, 'callFriendbot').mockResolvedValue({ ok: true, status: 200 });
-    jest.spyOn(faucet as any, 'pollAccountFunded').mockResolvedValue({
-      accountId: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E',
+    vi.spyOn(faucet as any, 'callFriendbot').mockResolvedValue({ ok: true, status: 200 });
+    vi.spyOn(faucet as any, 'pollAccountFunded').mockResolvedValue({
+      accountId: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA',
       startingBalance: 10000,
       txHash: '0xabc123',
     });
 
-    const result = await faucet.fund('GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E');
+    const result = await faucet.fund('GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA');
 
     expect(result).toHaveProperty('accountId');
     expect(result).toHaveProperty('startingBalance');
@@ -209,9 +209,9 @@ describe('TestnetFaucet', () => {
 
   it('should create funded keypair', async () => {
     const faucet = new TestnetFaucet('testnet');
-    jest.spyOn(faucet as any, 'callFriendbot').mockResolvedValue({ ok: true, status: 200 });
-    jest.spyOn(faucet as any, 'pollAccountFunded').mockResolvedValue({
-      accountId: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E',
+    vi.spyOn(faucet as any, 'callFriendbot').mockResolvedValue({ ok: true, status: 200 });
+    vi.spyOn(faucet as any, 'pollAccountFunded').mockResolvedValue({
+      accountId: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA',
       startingBalance: 10000,
       txHash: '0x123',
     });
@@ -225,9 +225,9 @@ describe('TestnetFaucet', () => {
 
   it('should generate valid keypair', async () => {
     const faucet = new TestnetFaucet('testnet');
-    jest.spyOn(faucet as any, 'callFriendbot').mockResolvedValue({ ok: true, status: 200 });
-    jest.spyOn(faucet as any, 'pollAccountFunded').mockResolvedValue({
-      accountId: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E',
+    vi.spyOn(faucet as any, 'callFriendbot').mockResolvedValue({ ok: true, status: 200 });
+    vi.spyOn(faucet as any, 'pollAccountFunded').mockResolvedValue({
+      accountId: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA',
       startingBalance: 10000,
       txHash: '0x123',
     });
@@ -240,10 +240,10 @@ describe('TestnetFaucet', () => {
 
   it('should fail after max retries', async () => {
     const faucet = new TestnetFaucet('testnet');
-    jest.spyOn(faucet as any, 'callFriendbot').mockResolvedValue({ ok: false, status: 500 });
-    jest.spyOn(faucet as any, 'delay').mockResolvedValue(undefined);
+    vi.spyOn(faucet as any, 'callFriendbot').mockResolvedValue({ ok: false, status: 500 });
+    vi.spyOn(faucet as any, 'delay').mockResolvedValue(undefined);
 
-    const publicKey = 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E';
+    const publicKey = 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA';
 
     await expect(faucet.fund(publicKey)).rejects.toThrow(/Failed to fund account/);
   });
@@ -255,14 +255,14 @@ describe('TestnetFaucet', () => {
   it('should mock Friendbot HTTP endpoint for unit tests', async () => {
     const faucet = new TestnetFaucet('testnet');
     const mockResponse = { ok: true, status: 200 };
-    jest.spyOn(faucet as any, 'callFriendbot').mockResolvedValue(mockResponse);
-    jest.spyOn(faucet as any, 'pollAccountFunded').mockResolvedValue({
-      accountId: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E',
+    vi.spyOn(faucet as any, 'callFriendbot').mockResolvedValue(mockResponse);
+    vi.spyOn(faucet as any, 'pollAccountFunded').mockResolvedValue({
+      accountId: 'GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA',
       startingBalance: 10000,
       txHash: '0x123',
     });
 
-    const result = await faucet.fund('GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7E');
+    const result = await faucet.fund('GBJCHUKKMPLFSLOMNC34P6IGGBWKYX5XU5LJXN62A3VCDSXFYJZ4E7EA');
 
     expect(result).toBeDefined();
   });

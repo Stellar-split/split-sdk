@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 type PaymentReceivedNotification = {
   type: 'payment:received';
@@ -88,7 +88,7 @@ describe('NotificationHub', () => {
   });
 
   it('should subscribe to payment:received and receive notifications', () => {
-    const handler = jest.fn();
+    const handler = vi.fn();
     hub.subscribe('payment:received', handler);
 
     const notification: PaymentReceivedNotification = {
@@ -111,7 +111,7 @@ describe('NotificationHub', () => {
   });
 
   it('should apply filter predicate to subscriber', () => {
-    const handler = jest.fn();
+    const handler = vi.fn();
     hub.subscribe('payment:received', handler, (n) => n.invoiceId === 'inv-1');
 
     const notification1: PaymentReceivedNotification = {
@@ -135,7 +135,7 @@ describe('NotificationHub', () => {
     expect(handler).toHaveBeenCalledWith(expect.objectContaining({ invoiceId: 'inv-1' }));
   });
 
-  it('should deliver synchronously before publish returns', (done) => {
+  it('should deliver synchronously before publish returns', () => {
     let callOrder = [];
     hub.subscribe('payment:received', () => {
       callOrder.push('handler');
@@ -152,7 +152,6 @@ describe('NotificationHub', () => {
     callOrder.push('after-publish');
 
     expect(callOrder).toEqual(['handler', 'after-publish']);
-    done();
   });
 
   it('should provide independent copies via structural clone', () => {
@@ -178,9 +177,9 @@ describe('NotificationHub', () => {
   });
 
   it('should support multiple subscribers on same channel', () => {
-    const handler1 = jest.fn();
-    const handler2 = jest.fn();
-    const handler3 = jest.fn();
+    const handler1 = vi.fn();
+    const handler2 = vi.fn();
+    const handler3 = vi.fn();
 
     hub.subscribe('payment:received', handler1);
     hub.subscribe('payment:received', handler2);
@@ -201,7 +200,7 @@ describe('NotificationHub', () => {
   });
 
   it('should support type narrowing in handler callbacks', () => {
-    const handler = jest.fn((n: PaymentReceivedNotification) => {
+    const handler = vi.fn((n: PaymentReceivedNotification) => {
       expect(n.type).toBe('payment:received');
       expect(typeof n.amount).toBe('number');
       expect(typeof n.invoiceId).toBe('string');
@@ -222,7 +221,7 @@ describe('NotificationHub', () => {
   });
 
   it('should unsubscribe and stop receiving notifications', () => {
-    const handler = jest.fn();
+    const handler = vi.fn();
     const subscriptionId = hub.subscribe('payment:received', handler);
 
     const notification: PaymentReceivedNotification = {
@@ -242,8 +241,8 @@ describe('NotificationHub', () => {
   });
 
   it('should support different notification types independently', () => {
-    const paymentHandler = jest.fn();
-    const invoicePaidHandler = jest.fn();
+    const paymentHandler = vi.fn();
+    const invoicePaidHandler = vi.fn();
 
     hub.subscribe('payment:received', paymentHandler);
     hub.subscribe('invoice:paid', invoicePaidHandler);
@@ -269,7 +268,7 @@ describe('NotificationHub', () => {
   });
 
   it('should handle complex filter predicates', () => {
-    const handler = jest.fn();
+    const handler = vi.fn();
     hub.subscribe(
       'payment:received',
       handler,

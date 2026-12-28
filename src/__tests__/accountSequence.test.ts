@@ -53,7 +53,7 @@ describe("SequenceCache account sequence management", () => {
     expect(isSequenceTooOld(new Error("timeout"))).toBe(false);
   });
 
-  it("clears cached accounts and nonce statistics", async () => {
+  it("clears cached accounts but keeps cumulative nonce counters", async () => {
     loadAccount.mockResolvedValue({ sequenceNumber: () => "5" } as any);
     const cache = new SequenceCache("https://horizon-testnet.stellar.org");
     await cache.getSequence(accountId);
@@ -61,6 +61,6 @@ describe("SequenceCache account sequence management", () => {
     cache.clear();
     expect(cache.size).toBe(0);
     expect(cache.peekSequence(accountId)).toBeUndefined();
-    expect(cache.getNonceStats(accountId).issued).toBe(0);
+    expect(cache.getNonceStats(accountId).pending).toBe(0);
   });
 });

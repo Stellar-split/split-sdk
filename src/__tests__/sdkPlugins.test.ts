@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { SdkPluginManager } from '../sdkPlugins';
 
 describe('SdkPluginManager', () => {
@@ -16,7 +17,7 @@ describe('SdkPluginManager', () => {
 
   it('fires the init hook on load', async () => {
     const mgr = new SdkPluginManager();
-    const init = jest.fn();
+    const init = vi.fn();
     await mgr.load({ name: 'foo', hooks: { init } });
     expect(init).toHaveBeenCalledTimes(1);
   });
@@ -32,7 +33,7 @@ describe('SdkPluginManager', () => {
 
   it('passes arguments through to hook handlers', async () => {
     const mgr = new SdkPluginManager();
-    const handler = jest.fn();
+    const handler = vi.fn();
     await mgr.load({ name: 'foo', hooks: { afterResponse: handler } });
     await mgr.fireHook('afterResponse', { status: 200 });
     expect(handler).toHaveBeenCalledWith({ status: 200 });
@@ -47,7 +48,7 @@ describe('SdkPluginManager', () => {
 
   it('unloads a plugin and fires its destroy hook', async () => {
     const mgr = new SdkPluginManager();
-    const destroy = jest.fn();
+    const destroy = vi.fn();
     await mgr.load({ name: 'foo', hooks: { destroy } });
     await mgr.unload('foo');
     expect(destroy).toHaveBeenCalledTimes(1);
@@ -56,7 +57,7 @@ describe('SdkPluginManager', () => {
 
   it('destroy() tears down all plugins and blocks further loads', async () => {
     const mgr = new SdkPluginManager();
-    const destroy = jest.fn();
+    const destroy = vi.fn();
     await mgr.load({ name: 'foo', hooks: { destroy } });
     await mgr.destroy();
     expect(destroy).toHaveBeenCalledTimes(1);

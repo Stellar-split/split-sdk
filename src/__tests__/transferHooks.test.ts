@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { TransferHookRegistry, TransferContext } from '../transferHooks';
 
 function ctx(overrides: Partial<TransferContext> = {}): TransferContext {
@@ -37,7 +38,7 @@ describe('TransferHookRegistry', () => {
 
   it('a later hook never runs after an earlier hook throws', async () => {
     const registry = new TransferHookRegistry();
-    const later = jest.fn((c: TransferContext) => c);
+    const later = vi.fn((c: TransferContext) => c);
     registry.register(() => {
       throw new Error('boom');
     });

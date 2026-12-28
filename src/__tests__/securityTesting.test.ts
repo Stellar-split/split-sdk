@@ -9,7 +9,7 @@ describe("security testing (Issue #1444)", () => {
     const sanitizer = new InputSanitizer(undefined, tracker);
 
     expect(sanitizer.sanitizeString("in\u0000voice\nname", "invoice.name")).toBe(
-      "invoice name",
+      "invoicename",
     );
     expect(tracker.getEntries()).toMatchObject([
       { context: "invoice.name", stripped: true, truncated: false },

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { StrKey } from "@stellar/stellar-sdk";
 import { StellarSplitClient } from "../client.js";
 import { ValidationError } from "../errors.js";
 
@@ -6,7 +7,7 @@ const config = {
   rpcUrl: "https://rpc.example.test",
   horizonUrl: "https://horizon.example.test",
   networkPassphrase: "Test SDF Network ; September 2015",
-  contractId: "CBND2TWUC3BVVK4IEUA6O3DC7RNWXO5EAUWK5F2BXBDKP2I7BLXVKZDS",
+  contractId: StrKey.encodeContract(Buffer.alloc(32, 1)),
 };
 
 describe("account balances and assets", () => {

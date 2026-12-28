@@ -38,7 +38,7 @@ describe("account signer management", () => {
     expect(withRemoved.signers).toEqual([{ key: "GNEW", weight: 1 }]);
 
     expect(events).toEqual([
-      { accountId: "GACCOUNT", event: "signer:added", signer: { key: "GNEW", weight: 1 } },
+      { accountId: "GACCOUNT", event: "signer:added", signer: { key: "GNEW", weight: 1 }, newValue: 1 },
       { accountId: "GACCOUNT", event: "signer:removed", signer: { key: "GOLD", weight: 2 }, previousValue: 2 },
     ]);
   });
