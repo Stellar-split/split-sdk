@@ -1,6 +1,4 @@
-import TransportWebHID from "@ledgerhq/hw-transport-webhid";
 import type Transport from "@ledgerhq/hw-transport";
-import Str from "@ledgerhq/hw-app-str";
 import type { WalletAdapter } from "../types.js";
 
 /**
@@ -86,6 +84,13 @@ export function compareFirmwareVersions(a: string, b: string): number {
   return 0;
 }
 
+// The Ledger libraries are loaded on first use: their ESM builds do not load in
+// plain Node, so a static import would break importing the SDK there at all.
+async function createStellarApp(transport: Transport) {
+  const { default: Str } = await import("@ledgerhq/hw-app-str");
+  return new Str(transport);
+}
+
 /** A pooled transport together with the timestamp it was created at. */
 interface PooledTransport {
   transport: Transport;
@@ -145,7 +150,7 @@ export class LedgerAdapter implements WalletAdapter {
 
   async getAddress(): Promise<string> {
     return this.withTransport(async (transport) => {
-      const str = new Str(transport);
+      const str = await createStellarApp(transport);
       const { publicKey } = await str.getPublicKey(this.path);
       return publicKey;
     });
@@ -172,7 +177,7 @@ export class LedgerAdapter implements WalletAdapter {
   async signTransaction(xdr: string, _network: string): Promise<string> {
     return this.withTransport(async (transport) => {
       await this.assertFirmwareSupported(transport);
-      const str = new Str(transport);
+      const str = await createStellarApp(transport);
       const txBytes = Uint8Array.from(atob(xdr), (c) => c.charCodeAt(0));
       const { signature } = await str.signTransaction(
         this.path,
@@ -325,6 +330,7 @@ export class LedgerAdapter implements WalletAdapter {
 
   private async openTransport(): Promise<Transport> {
     try {
+      const { default: TransportWebHID } = await import("@ledgerhq/hw-transport-webhid");
       return await TransportWebHID.create();
     } catch {
       throw new Error(

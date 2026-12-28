@@ -1,18 +1,23 @@
 import { defineConfig } from "tsup";
 
 export default defineConfig({
-  entry: [
-    "src/index.ts",
-    "src/ui/index.ts",
-    "src/testing/index.ts",
-    "src/utils.ts",
+  // Keys are the output paths under dist/, matching "exports" and "bin" in package.json.
+  entry: {
+    index: "src/index.ts",
+    "ui/index": "src/ui/index.ts",
+    "testing/index": "src/testing/index.ts",
+    utils: "src/utils.ts",
     // #882 – mock client entry point
-    "src/mock/index.ts",
+    "mock/index": "src/mock/index.ts",
     // #884 – React hooks entry point
-    "src/react/index.tsx",
+    "react/index": "src/react/index.tsx",
     // #885 – telemetry module entry point
-    "src/telemetryModule.ts",
-  ],
+    telemetryModule: "src/telemetryModule.ts",
+    "lazy/index": "src/lazy/index.ts",
+    "security/index": "src/security/index.ts",
+    "cli/index": "src/cli/bin.ts",
+    "cli/migrate": "src/cli/migrate.ts",
+  },
   format: ["esm", "cjs"],
   dts: true,
   sourcemap: true,

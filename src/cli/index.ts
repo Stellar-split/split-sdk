@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import * as readline from 'readline';
 
 export interface CliCommand {
@@ -173,11 +172,4 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
     return;
   }
   await runOnce(argv);
-}
-
-if (require.main === module) {
-  main().catch((err) => {
-    process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
-    process.exitCode = 1;
-  });
 }
