@@ -125,3 +125,34 @@ describe('LiquidityPoolClient', () => {
     expect(() => client.simulateWithdraw('pool-abc', 9_999_999_999n)).toThrow('exceed');
   });
 });
+
+describe('LiquidityPoolClient LP tokens and rewards', () => {
+  it('issues LP tokens on deposit and redeems them on withdraw', () => {
+    const client = new LiquidityPoolClient();
+    client.registerPool(makePool());
+    const { sharesIssued } = client.deposit('pool-abc', 'alice', 100_000_000n, 50_000_000n);
+    expect(client.lpBalance('pool-abc', 'alice')).toBe(sharesIssued);
+    client.withdraw('pool-abc', 'alice', sharesIssued);
+    expect(client.lpBalance('pool-abc', 'alice')).toBe(0n);
+  });
+
+  it('accrues rewards from the deposit and resets them on claim', () => {
+    let now = 1_000;
+    const client = new LiquidityPoolClient();
+    client.registerPool(makePool());
+    client.configureRewards('pool-abc', { rewardRatePerSharePerMs: 1, now: () => now });
+    const { sharesIssued } = client.deposit('pool-abc', 'alice', 100_000_000n, 50_000_000n);
+    now += 10;
+    expect(client.pendingRewards('pool-abc', 'alice')).toBe(Number(sharesIssued) * 10);
+    expect(client.claimRewards('pool-abc', 'alice')).toBe(Number(sharesIssued) * 10);
+    expect(client.pendingRewards('pool-abc', 'alice')).toBe(0);
+  });
+
+  it('does not pay retroactively for time before rewards were configured', () => {
+    const client = new LiquidityPoolClient();
+    client.registerPool(makePool());
+    client.deposit('pool-abc', 'alice', 100_000_000n, 50_000_000n);
+    client.configureRewards('pool-abc', { rewardRatePerSharePerMs: 1, now: () => 5_000_000_000_000 });
+    expect(client.pendingRewards('pool-abc', 'alice')).toBe(0);
+  });
+});

@@ -55,8 +55,9 @@ export interface PoolRewardPosition {
   poolId: string;
   account: string;
   shares: bigint;
-  rewardDebt: bigint;
-  claimable: bigint;
+  /** Timestamp (ms) up to which rewards have been settled. */
+  rewardDebt: number;
+  claimable: number;
 }
 
 export interface PoolRewardConfig {
@@ -257,14 +258,30 @@ export class LiquidityPoolClient {
     if (config.rewardRatePerSharePerMs < 0) {
       throw new RangeError('rewardRatePerSharePerMs must not be negative');
     }
+    const positions = [...this.rewardPositions.values()].filter((p) => p.poolId === poolId);
+    // Settle at the old rate first, then start the new rate from now.
+    for (const position of positions) this.settleRewards(poolId, position.account);
+    const now = config.now ?? Date.now;
     this.rewardConfigs.set(poolId, {
       rewardRatePerSharePerMs: config.rewardRatePerSharePerMs,
-      now: config.now ?? Date.now,
+      now,
     });
+    for (const position of positions) position.rewardDebt = now();
   }
 
   private rewardKey(poolId: string, account: string): string {
     return `${poolId}:${account}`;
+  }
+
+  private ensureRewardPosition(poolId: string, account: string): PoolRewardPosition {
+    const key = this.rewardKey(poolId, account);
+    let position = this.rewardPositions.get(key);
+    if (!position) {
+      const now = this.rewardConfigs.get(poolId)?.now ?? Date.now;
+      position = { poolId, account, shares: 0n, rewardDebt: now(), claimable: 0 };
+      this.rewardPositions.set(key, position);
+    }
+    return position;
   }
 
   private settleRewards(poolId: string, account: string): void {
@@ -295,12 +312,7 @@ export class LiquidityPoolClient {
   claimRewards(poolId: string, account: string): number {
     const config = this.rewardConfigs.get(poolId);
     if (!config) throw new Error(`Rewards not configured for pool ${poolId}`);
-    const key = this.rewardKey(poolId, account);
-    let position = this.rewardPositions.get(key);
-    if (!position) {
-      position = { poolId, account, shares: 0n, rewardDebt: config.now(), claimable: 0 };
-      this.rewardPositions.set(key, position);
-    }
+    const position = this.ensureRewardPosition(poolId, account);
     this.settleRewards(poolId, account);
     const claimed = position.claimable;
     position.claimable = 0;
